@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as MaterialsRouteImport } from './routes/materials'
+import { Route as PlannerRouteImport } from './routes/planner'
 import { Route as ReportsRouteImport } from './routes/reports'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const MaterialsRoute = MaterialsRouteImport.update({
   path: '/materials',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlannerRoute = PlannerRouteImport.update({
+  id: '/planner',
+  path: '/planner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/materials': typeof MaterialsRoute
+  '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/materials': typeof MaterialsRoute
+  '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/materials': typeof MaterialsRoute
+  '/planner': typeof PlannerRoute
   '/reports': typeof ReportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/materials' | '/reports'
+  fullPaths: '/' | '/about' | '/materials' | '/planner' | '/reports'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/materials' | '/reports'
-  id: '__root__' | '/' | '/about' | '/materials' | '/reports'
+  to: '/' | '/about' | '/materials' | '/planner' | '/reports'
+  id: '__root__' | '/' | '/about' | '/materials' | '/planner' | '/reports'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   MaterialsRoute: typeof MaterialsRoute
+  PlannerRoute: typeof PlannerRoute
   ReportsRoute: typeof ReportsRoute
 }
 
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MaterialsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/planner': {
+      id: '/planner'
+      path: '/planner'
+      fullPath: '/planner'
+      preLoaderRoute: typeof PlannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -106,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   MaterialsRoute: MaterialsRoute,
+  PlannerRoute: PlannerRoute,
   ReportsRoute: ReportsRoute,
 }
 export const routeTree = rootRouteImport
