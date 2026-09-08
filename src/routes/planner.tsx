@@ -74,17 +74,18 @@ function PlannerPage() {
 
   function handleEstimateBuiltUp() {
     if (plotArea === null) {
-      setErrors((prev) => ({
-        ...prev,
-        plotLength:
-          parseNumber(values.plotLength) && parseNumber(values.plotLength)! > 0
-            ? prev.plotLength
-            : "Please enter a valid plot length first.",
-        plotWidth:
-          parseNumber(values.plotWidth) && parseNumber(values.plotWidth)! > 0
-            ? prev.plotWidth
-            : "Please enter a valid plot width first.",
-      }));
+      setErrors((prev) => {
+        const next: FieldErrors = { ...prev };
+        const length = parseNumber(values.plotLength);
+        const width = parseNumber(values.plotWidth);
+        if (length === null || length <= 0) {
+          next.plotLength = "Please enter a valid plot length first.";
+        }
+        if (width === null || width <= 0) {
+          next.plotWidth = "Please enter a valid plot width first.";
+        }
+        return next;
+      });
       setNotice("Enter the plot length and width before estimating built-up area.");
       return;
     }
