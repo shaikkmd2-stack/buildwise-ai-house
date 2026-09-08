@@ -287,13 +287,13 @@ export function calculateEstimate(
     budgetDifference = targetBudget - totalEstimate;
     if (budgetDifference === 0) {
       budgetStatus = "within";
-      budgetStatusLabel = "Exactly on budget";
+      budgetStatusLabel = "Within budget — exactly on target";
     } else if (budgetDifference > 0) {
       budgetStatus = "below";
-      budgetStatusLabel = "Below budget";
+      budgetStatusLabel = "Below budget — within your target";
     } else {
       budgetStatus = "above";
-      budgetStatusLabel = "Above budget";
+      budgetStatusLabel = "Above budget — over your target";
     }
   }
 
