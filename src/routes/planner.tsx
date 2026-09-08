@@ -368,8 +368,8 @@ function Field({
   label: string;
   unit: string;
   value: string;
-  error?: string;
-  hint?: string;
+  error?: string | undefined;
+  hint?: string | undefined;
   onChange: (value: string) => void;
 }) {
   return (
