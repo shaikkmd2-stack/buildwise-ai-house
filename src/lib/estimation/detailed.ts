@@ -427,3 +427,94 @@ export function simulatePriceImpact(
 export const MATERIAL_CATEGORIES: MaterialCategory[] = [
   ...new Set(MATERIALS.map((m) => m.category)),
 ];
+
+/* ------------------------------------------------------------------ */
+/* Validation for the detailed method                                  */
+/* ------------------------------------------------------------------ */
+
+export type DetailedField =
+  | "plotLength"
+  | "plotWidth"
+  | "builtUpArea"
+  | "quality"
+  | "targetBudget";
+
+export type DetailedFieldErrors = Partial<Record<DetailedField, string>>;
+
+/**
+ * The detailed method needs geometry, a built-up area and a quality choice.
+ * It deliberately does NOT need the quick method's cost per sq.ft — that rate
+ * is never mixed into a detailed estimate.
+ */
+export function validateDetailedForm(values: {
+  plotLength: string;
+  plotWidth: string;
+  builtUpArea: string;
+  quality: string;
+  targetBudget: string;
+}): DetailedFieldErrors {
+  const errors: DetailedFieldErrors = {};
+
+  const numeric: {
+    field: DetailedField;
+    raw: string;
+    required: boolean;
+    missing: string;
+    invalid: string;
+    nonPositive: string;
+  }[] = [
+    {
+      field: "plotLength",
+      raw: values.plotLength,
+      required: true,
+      missing: "Please enter the plot length.",
+      invalid: "Plot length should be a number, for example 40.",
+      nonPositive: "Plot length must be greater than 0.",
+    },
+    {
+      field: "plotWidth",
+      raw: values.plotWidth,
+      required: true,
+      missing: "Please enter the plot width.",
+      invalid: "Plot width should be a number, for example 30.",
+      nonPositive: "Plot width must be greater than 0.",
+    },
+    {
+      field: "builtUpArea",
+      raw: values.builtUpArea,
+      required: true,
+      missing:
+        "Please enter the built-up area, or use Estimate Built-up Area to fill it in.",
+      invalid: "Built-up area should be a number, for example 1200.",
+      nonPositive: "Built-up area must be greater than 0.",
+    },
+    {
+      field: "targetBudget",
+      raw: values.targetBudget,
+      required: false,
+      missing: "",
+      invalid: "Target budget should be a number, for example 2500000.",
+      nonPositive: "Target budget must be greater than 0.",
+    },
+  ];
+
+  for (const rule of numeric) {
+    const trimmed = rule.raw.trim();
+    if (trimmed === "") {
+      if (rule.required) errors[rule.field] = rule.missing;
+      continue;
+    }
+    const value = Number(trimmed);
+    if (!Number.isFinite(value)) {
+      errors[rule.field] = rule.invalid;
+      continue;
+    }
+    if (value <= 0) errors[rule.field] = rule.nonPositive;
+  }
+
+  if (values.quality === "") {
+    errors.quality = "Please choose a construction quality.";
+  }
+
+  return errors;
+}
