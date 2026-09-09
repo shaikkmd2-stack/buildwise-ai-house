@@ -1,25 +1,42 @@
 import { useSyncExternalStore } from "react";
 import type { CalculationResult } from "./calculator";
+import type { DetailedResult, EstimationMethod, ManualQuantities } from "./detailed";
+import { DEFAULT_LOCATION_ID, type CustomRates, type MaterialId } from "./materials";
 
 /**
- * In-memory handoff between the planner and the results page.
- * Nothing is persisted and nothing is pre-seeded: a fresh session starts empty.
+ * In-memory session state shared between the calculator, the materials
+ * dashboard and the results page.
+ *
+ * Nothing is persisted and nothing is pre-seeded: a fresh session starts empty,
+ * with no custom rates, no manual quantities and no results.
  */
 
-let current: CalculationResult | null = null;
+export interface SessionState {
+  locationId: string;
+  customRates: CustomRates;
+  manualQuantities: ManualQuantities;
+  method: EstimationMethod;
+  quickResult: CalculationResult | null;
+  detailedResult: DetailedResult | null;
+}
+
+function blankState(): SessionState {
+  return {
+    locationId: DEFAULT_LOCATION_ID,
+    customRates: {},
+    manualQuantities: {},
+    method: "quick",
+    quickResult: null,
+    detailedResult: null,
+  };
+}
+
+let state: SessionState = blankState();
 const listeners = new Set<() => void>();
 
 function emit() {
+  state = { ...state };
   listeners.forEach((l) => l());
-}
-
-export function setCalculationResult(result: CalculationResult | null) {
-  current = result;
-  emit();
-}
-
-export function getCalculationResult(): CalculationResult | null {
-  return current;
 }
 
 function subscribe(listener: () => void) {
@@ -27,10 +44,108 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function useCalculationResult(): CalculationResult | null {
+const serverSnapshot = blankState();
+
+export function getSessionState(): SessionState {
+  return state;
+}
+
+export function useSessionState(): SessionState {
   return useSyncExternalStore(
     subscribe,
-    () => current,
-    () => null,
+    () => state,
+    () => serverSnapshot,
   );
+}
+
+/* ----------------------------- results ----------------------------- */
+
+export function setCalculationResult(result: CalculationResult | null) {
+  state.quickResult = result;
+  if (result) state.detailedResult = null;
+  state.method = "quick";
+  emit();
+}
+
+export function setDetailedResult(result: DetailedResult | null) {
+  state.detailedResult = result;
+  if (result) state.quickResult = null;
+  state.method = "detailed";
+  emit();
+}
+
+export function getCalculationResult(): CalculationResult | null {
+  return state.quickResult;
+}
+
+export function useCalculationResult(): CalculationResult | null {
+  return useSessionState().quickResult;
+}
+
+export function useDetailedResult(): DetailedResult | null {
+  return useSessionState().detailedResult;
+}
+
+/* --------------------------- location ------------------------------ */
+
+export function setLocationId(locationId: string) {
+  state.locationId = locationId;
+  emit();
+}
+
+export function useLocationId(): string {
+  return useSessionState().locationId;
+}
+
+/* -------------------------- custom rates --------------------------- */
+
+export function setCustomRate(materialId: MaterialId, rate: number) {
+  state.customRates = { ...state.customRates, [materialId]: rate };
+  emit();
+}
+
+export function clearCustomRate(materialId: MaterialId) {
+  const next = { ...state.customRates };
+  delete next[materialId];
+  state.customRates = next;
+  emit();
+}
+
+export function clearAllCustomRates() {
+  state.customRates = {};
+  emit();
+}
+
+export function useCustomRates(): CustomRates {
+  return useSessionState().customRates;
+}
+
+/* ------------------------ manual quantities ------------------------ */
+
+export function setManualQuantity(materialId: MaterialId, quantity: number) {
+  state.manualQuantities = { ...state.manualQuantities, [materialId]: quantity };
+  emit();
+}
+
+export function clearManualQuantity(materialId: MaterialId) {
+  const next = { ...state.manualQuantities };
+  delete next[materialId];
+  state.manualQuantities = next;
+  emit();
+}
+
+export function useManualQuantities(): ManualQuantities {
+  return useSessionState().manualQuantities;
+}
+
+/* ------------------------------ reset ------------------------------ */
+
+/**
+ * Clears absolutely everything: location choice, custom rates, manual
+ * quantities, the chosen method and both results. A new calculation starts
+ * genuinely blank.
+ */
+export function resetSession() {
+  state = blankState();
+  emit();
 }
