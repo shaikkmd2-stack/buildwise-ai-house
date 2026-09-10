@@ -82,6 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "description",
         content: "Foundation-stage construction planning with values you control.",
       },
+      {
+        name: "google-site-verification",
+        content: "84hlHtuIcpAn50hRUxWE9FPebOmeJkTTlOPP8L4xNCA",
+      },
       { property: "og:title", content: "BUILDWISE AI" },
       {
         property: "og:description",
