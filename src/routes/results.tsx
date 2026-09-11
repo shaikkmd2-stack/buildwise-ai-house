@@ -363,27 +363,14 @@ function DetailedResults({ result }: { result: DetailedResult }) {
         </Section>
 
         <Section
-          title="Material quantities"
-          subtitle="Indicative quantities used in this estimate."
+          title="Estimated Material Quantities"
+          subtitle={QUANTITIES_NOTE}
         >
-          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {result.components.map((c) => (
-              <div
-                key={c.materialId}
-                className="flex items-baseline justify-between gap-4 border-b border-border/70 pb-2 text-sm"
-              >
-                <span className="text-muted-foreground">
-                  {c.label}
-                  <span className="ml-2 text-xs">({c.quantitySourceLabel})</span>
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {c.quantity === null
-                    ? "—"
-                    : `${formatNumber(c.quantity)} ${c.unit}`}
-                </span>
-              </div>
-            ))}
-          </div>
+          <MaterialQuantities
+            builtUpArea={result.project.builtUpArea}
+            quality={result.project.quality}
+            plotArea={result.project.plotArea}
+          />
         </Section>
 
         <Section
