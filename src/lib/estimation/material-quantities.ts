@@ -124,15 +124,14 @@ export function estimateMaterialQuantities(
   const steelKg = area * (STEEL_KG_PER_SQFT[quality] + 0.15 * (floors - 1));
 
   /* Bricks / blocks — from wall area, not a flat area multiple. */
-  const wallRunMetres = Math.sqrt(area / floors) * 3.4 * floors;
-  const wallAreaSqft = wallRunMetres * 3.28 * 10; // ~10 ft clear height
-  const bricks = wallAreaSqft * 5.6; // 9"/4.5" mix, nos per sq.ft of wall
+  const wallAreaSqft = area * (1.2 + 0.02 * (floors - 1));
+  const bricks = wallAreaSqft * 7; // 9" external / 4.5" internal mix
 
   /* Sand and aggregate — from concrete, masonry and plaster demand. */
-  const concreteVolumeCuft = area * 0.36 * floorFactor;
+  const concreteVolumeCuft = area * 0.5 * floorFactor;
   const plasterAreaSqft = wallAreaSqft * 2 + area;
-  const sandCuft = concreteVolumeCuft * 0.45 + plasterAreaSqft * 0.06;
-  const aggregateCuft = concreteVolumeCuft * 0.9;
+  const sandCuft = concreteVolumeCuft * 0.45 + plasterAreaSqft * 0.09;
+  const aggregateCuft = concreteVolumeCuft * 0.8;
 
   /* Flooring — genuine area work. */
   const flooringSqft = area;
@@ -191,21 +190,21 @@ export function estimateMaterialQuantities(
       label: "Bricks / Blocks",
       value: n(bricks),
       unit: "nos",
-      basis: `Wall area of about ${n(wallAreaSqft)} sq.ft (10 ft height across ${floors} floor(s)) at 5.6 nos per sq.ft for a 9" / 4.5" wall mix.`,
+      basis: `Wall area of about ${n(wallAreaSqft)} sq.ft (about 1.2 × built-up area) at 7 nos per sq.ft for a 9" / 4.5" wall mix.`,
     },
     {
       id: "sand",
       label: "Sand",
       value: n(sandCuft),
       unit: "cu.ft",
-      basis: `0.45 cu.ft per cu.ft of concrete (${n(concreteVolumeCuft)} cu.ft) plus 0.06 cu.ft per sq.ft of plaster and masonry surface.`,
+      basis: `0.45 cu.ft per cu.ft of concrete (${n(concreteVolumeCuft)} cu.ft) plus 0.09 cu.ft per sq.ft of plaster and masonry surface.`,
     },
     {
       id: "aggregate",
       label: "Aggregate",
       value: n(aggregateCuft),
       unit: "cu.ft",
-      basis: `0.9 cu.ft per cu.ft of concrete volume (${n(concreteVolumeCuft)} cu.ft of RCC).`,
+      basis: `0.8 cu.ft per cu.ft of concrete volume (${n(concreteVolumeCuft)} cu.ft of RCC).`,
     },
     {
       id: "flooring",
