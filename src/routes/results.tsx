@@ -14,6 +14,10 @@ import {
   type DetailedResult,
 } from "@/lib/estimation/detailed";
 import { MATERIALS_DISCLAIMER } from "@/lib/estimation/materials";
+import {
+  QUANTITIES_NOTE,
+  estimateMaterialQuantities,
+} from "@/lib/estimation/material-quantities";
 import { useCalculationResult, useDetailedResult } from "@/lib/estimation/store";
 
 export const Route = createFileRoute("/results")({
