@@ -14,6 +14,10 @@ import {
   type DetailedResult,
 } from "@/lib/estimation/detailed";
 import { MATERIALS_DISCLAIMER } from "@/lib/estimation/materials";
+import {
+  QUANTITIES_NOTE,
+  estimateMaterialQuantities,
+} from "@/lib/estimation/material-quantities";
 import { useCalculationResult, useDetailedResult } from "@/lib/estimation/store";
 
 export const Route = createFileRoute("/results")({
@@ -363,27 +367,14 @@ function DetailedResults({ result }: { result: DetailedResult }) {
         </Section>
 
         <Section
-          title="Material quantities"
-          subtitle="Indicative quantities used in this estimate."
+          title="Estimated Material Quantities"
+          subtitle={QUANTITIES_NOTE}
         >
-          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {result.components.map((c) => (
-              <div
-                key={c.materialId}
-                className="flex items-baseline justify-between gap-4 border-b border-border/70 pb-2 text-sm"
-              >
-                <span className="text-muted-foreground">
-                  {c.label}
-                  <span className="ml-2 text-xs">({c.quantitySourceLabel})</span>
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {c.quantity === null
-                    ? "—"
-                    : `${formatNumber(c.quantity)} ${c.unit}`}
-                </span>
-              </div>
-            ))}
-          </div>
+          <MaterialQuantities
+            builtUpArea={result.project.builtUpArea}
+            quality={result.project.quality}
+            plotArea={result.project.plotArea}
+          />
         </Section>
 
         <Section
@@ -576,6 +567,76 @@ function Row({ label, value }: { label: string; value: string }) {
     <div className="flex items-baseline justify-between gap-4 border-b border-border/70 pb-2">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-semibold tabular-nums">{value}</span>
+    </div>
+  );
+}
+
+function MaterialQuantities({
+  builtUpArea,
+  quality,
+  plotArea,
+}: {
+  builtUpArea: number;
+  quality: DetailedResult["project"]["quality"];
+  plotArea: number | null;
+}) {
+  const { rows, profile } = estimateMaterialQuantities({
+    builtUpArea,
+    quality,
+    plotArea,
+  });
+
+  if (rows.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Enter a built-up area to see estimated material quantities.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            className="rounded-lg border border-border/70 bg-secondary/40 p-4"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              {row.label}
+            </p>
+            <p className="mt-1.5 font-display text-xl font-bold tabular-nums">
+              {row.value}
+              {row.unit && (
+                <span className="ml-1.5 text-sm font-medium text-muted-foreground">
+                  {row.unit}
+                </span>
+              )}
+            </p>
+            {row.secondary && (
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                {row.secondary}
+              </p>
+            )}
+            {row.breakdown && (
+              <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+                {row.breakdown.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 text-[0.7rem] leading-relaxed text-muted-foreground">
+              {row.basis}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Room configuration is inferred from your built-up area and plot for this
+        estimate: about {profile.floors} floor(s), {profile.bedrooms} bedrooms and{" "}
+        {profile.bathrooms} bathrooms. Quantities scale with the area, floors and
+        quality you enter.
+      </p>
     </div>
   );
 }
