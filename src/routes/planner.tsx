@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   Calculator,
+  Check,
   ChevronDown,
   Info,
   MapPin,
@@ -373,7 +374,7 @@ function PlannerPage() {
           <section className="rounded-xl border border-border bg-card p-5">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em]">
               {PLANNER_STEPS.map((step, i) => {
-                const done = stepDone[step.id];
+                const done = false;
                 return (
                   <li key={step.id} className="flex items-center gap-2">
                     <span
