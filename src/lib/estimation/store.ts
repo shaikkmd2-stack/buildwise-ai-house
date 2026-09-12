@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { CalculationResult } from "./calculator";
 import type { DetailedResult, EstimationMethod, ManualQuantities } from "./detailed";
+import type { HousePlanSnapshot } from "./house-plan";
 import { DEFAULT_LOCATION_ID, type CustomRates, type MaterialId } from "./materials";
 
 /**
