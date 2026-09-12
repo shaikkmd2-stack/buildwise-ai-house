@@ -369,6 +369,58 @@ function PlannerPage() {
 
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-6">
+          {/* Progress + demo controls */}
+          <section className="rounded-xl border border-border bg-card p-5">
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em]">
+              {PLANNER_STEPS.map((step, i) => {
+                const done = stepDone[step.id];
+                return (
+                  <li key={step.id} className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors ${
+                        done
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      {done ? (
+                        <Check className="size-3.5" />
+                      ) : (
+                        <span className="tabular-nums">{i + 1}</span>
+                      )}
+                      {step.label}
+                    </span>
+                    {i < PLANNER_STEPS.length - 1 && (
+                      <span className="text-muted-foreground/50">→</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold transition-colors hover:bg-secondary"
+              >
+                <Wand2 className="size-3.5" />
+                Load Demo Example
+              </button>
+              <button
+                type="button"
+                onClick={handleResetToBlank}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold transition-colors hover:bg-secondary"
+              >
+                <RotateCcw className="size-3.5" />
+                Reset Form
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Demo values appear only when you press Load Demo Example. Nothing is
+              pre-filled otherwise.
+            </p>
+          </section>
+
           {/* Method */}
           <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-baseline justify-between gap-4">
