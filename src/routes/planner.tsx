@@ -293,10 +293,11 @@ function PlannerPage() {
         builtUpAreaWasEstimated: builtUpWasEstimated,
       });
       setErrors(nextErrors);
-      if (!result) {
-        setNotice("Please fix the highlighted fields and calculate again.");
+      if (!result || !planIsValid) {
+        setNotice("Please fix the highlighted fields and analyse again.");
         return;
       }
+      setHousePlan(snapshotHousePlan(plan));
       setCalculationResult(result);
       setNotice(null);
       navigate({ to: "/results" });
@@ -305,6 +306,11 @@ function PlannerPage() {
 
     const result = buildDetailed();
     if (!result) return;
+    if (!planIsValid) {
+      setNotice("Please fix the highlighted fields and analyse again.");
+      return;
+    }
+    setHousePlan(snapshotHousePlan(plan));
     setDetailedResult(result);
     setPreview(result);
     setNotice(null);
