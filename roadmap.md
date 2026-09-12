@@ -1,6 +1,7 @@
 # BUILDWISE AI — roadmap
 
 ## Step 4 (in progress)
+
 - [x] Materials & rates data model (reference + custom, priority Custom > Reference > unavailable)
 - [x] Indicative quantity engine with visible coefficients/assumptions
 - [ ] Detailed cost estimate calculation layer (components, stats, price impact simulator)
@@ -13,4 +14,5 @@
 - [ ] Verify quick calculator unchanged
 
 ## Out of scope (explicitly excluded)
+
 AI features, optimizer, image plan analysis, reports engine, auth, payments, database, external price APIs.

@@ -97,9 +97,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <p className="mt-8 border-t border-white/10 pt-6 text-xs leading-relaxed text-navy-foreground/60">
-            Preliminary estimates only. Not a tender, quotation, or structural
-            design. Verify all figures with a qualified engineer or quantity
-            surveyor before building.
+            Preliminary estimates only. Not a tender, quotation, or structural design. Verify all
+            figures with a qualified engineer or quantity surveyor before building.
           </p>
         </div>
       </footer>
@@ -120,13 +119,9 @@ export function PagePlaceholder({
 }) {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:py-24">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-        {eyebrow}
-      </p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
       <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{title}</h1>
-      <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+      <p className="mt-4 text-base leading-relaxed text-muted-foreground">{description}</p>
 
       <div className="mt-8 rounded-xl border border-dashed border-border bg-card p-6">
         <p className="text-sm font-semibold">Planned for this section</p>
@@ -139,8 +134,7 @@ export function PagePlaceholder({
           ))}
         </ul>
         <p className="mt-6 text-xs text-muted-foreground">
-          This section is not available yet. Nothing here produces figures or
-          stores data.
+          This section is not available yet. Nothing here produces figures or stores data.
         </p>
       </div>
 

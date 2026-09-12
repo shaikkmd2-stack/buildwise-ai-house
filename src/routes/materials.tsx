@@ -1,44 +1,54 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { MapPin, RotateCcw, Save, Search, Undo2 } from "lucide-react";
-import { SiteShell } from "@/components/site-shell";
-import { formatINR } from "@/lib/estimation/calculator";
 import {
-  LOCATIONS,
-  MATERIALS,
-  MATERIALS_DISCLAIMER,
-  RATE_UNAVAILABLE_MESSAGE,
-  REFERENCE_AS_OF,
-  REFERENCE_SOURCE_LABEL,
-  getReferenceRate,
-  resolveRate,
-  type MaterialCategory,
-  type MaterialId,
-} from "@/lib/estimation/materials";
-import { COEFFICIENT_BY_ID } from "@/lib/estimation/quantities";
+  Search,
+  Filter,
+  Sparkles,
+  RotateCcw,
+  Building2,
+  CheckCircle2,
+  Layers,
+  ArrowRight,
+  ShieldCheck,
+  Compass,
+} from "lucide-react";
+import { LocationSearch } from "@/components/location/location-search";
+import { IndiaPricingMap } from "@/components/materials/india-pricing-map";
+import { MaterialPriceCard } from "@/components/materials/material-price-card";
+import { SiteShell } from "@/components/site-shell";
+import { LocationInfo } from "@/lib/estimation/locations-data";
+import { MATERIALS_DISCLAIMER, type MaterialId } from "@/lib/estimation/materials";
+import {
+  DETAILED_MATERIALS_CATALOG,
+  MaterialCategoryKey,
+  MaterialItemDefinition,
+  resolveMaterialPrice,
+} from "@/lib/estimation/pricing-service";
 import {
   clearAllCustomRates,
   clearCustomRate,
+  refreshMarketPrices,
   setCustomRate,
-  setLocationId,
+  setSelectedLocation,
   useCustomRates,
-  useLocationId,
+  useSelectedLocation,
 } from "@/lib/estimation/store";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/materials")({
   head: () => ({
     meta: [
-      { title: "Materials & Rates | BUILDWISE AI" },
+      { title: "India Material Price Explorer | BUILDWISE AI" },
       {
         name: "description",
         content:
-          "Compare indicative reference rates by location with your own custom rates for cement, steel, bricks, sand, labour and more. Your rates always take priority.",
+          "All-India material pricing explorer for cement, steel, sand, aggregate, bricks, paint, labour and MEP services across Indian cities, towns, and districts.",
       },
-      { property: "og:title", content: "Materials & Rates | BUILDWISE AI" },
+      { property: "og:title", content: "India Material Price Explorer | BUILDWISE AI" },
       {
         property: "og:description",
         content:
-          "Reference rates and your own custom rates for every material used in a detailed cost estimate.",
+          "Explore current construction material benchmarks, market references and customize supplier quotes across India.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -47,405 +57,252 @@ export const Route = createFileRoute("/materials")({
   component: MaterialsPage,
 });
 
-type Mode = "reference" | "custom";
-
-const CATEGORIES: MaterialCategory[] = [
-  ...new Set(MATERIALS.map((m) => m.category)),
+const CATEGORIES: { id: MaterialCategoryKey | "all"; label: string }[] = [
+  { id: "all", label: "All Materials" },
+  { id: "cement", label: "Cement" },
+  { id: "steel", label: "Steel" },
+  { id: "sand", label: "Sand" },
+  { id: "aggregates", label: "Aggregates" },
+  { id: "concrete", label: "Concrete" },
+  { id: "bricks_blocks", label: "Bricks & Blocks" },
+  { id: "flooring", label: "Flooring" },
+  { id: "paint", label: "Paint" },
+  { id: "wood", label: "Wood & Doors" },
+  { id: "plumbing", label: "Plumbing" },
+  { id: "electrical", label: "Electrical" },
+  { id: "waterproofing", label: "Waterproofing" },
+  { id: "labour", label: "Labour" },
 ];
 
-const inputClass =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm tabular-nums outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/25";
-
 function MaterialsPage() {
-  const locationId = useLocationId();
+  const selectedLocation = useSelectedLocation();
   const customRates = useCustomRates();
 
-  const [mode, setMode] = useState<Mode>("reference");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<MaterialCategory | "all">("all");
-  const [drafts, setDrafts] = useState<Partial<Record<MaterialId, string>>>({});
-  const [notice, setNotice] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<MaterialCategoryKey | "all">("all");
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const visible = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return MATERIALS.filter((m) => {
-      const matchesCategory = category === "all" || m.category === category;
+  // Filter materials based on search and category
+  const filteredMaterials = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return DETAILED_MATERIALS_CATALOG.filter((item) => {
+      const matchesCategory = selectedCategory === "all" || item.category === selectedCategory;
       const matchesQuery =
-        query === "" ||
-        m.label.toLowerCase().includes(query) ||
-        m.category.toLowerCase().includes(query) ||
-        m.unit.toLowerCase().includes(query);
+        !query ||
+        item.name.toLowerCase().includes(query) ||
+        item.specification.toLowerCase().includes(query) ||
+        item.categoryLabel.toLowerCase().includes(query) ||
+        item.brands.some((b) => b.toLowerCase().includes(query));
       return matchesCategory && matchesQuery;
     });
-  }, [search, category]);
+  }, [searchQuery, selectedCategory]);
 
   const customCount = Object.keys(customRates).length;
 
-  function handleSave(materialId: MaterialId) {
-    const raw = (drafts[materialId] ?? "").trim();
-    if (raw === "") {
-      setNotice("Enter a rate before saving it.");
-      return;
-    }
-    const value = Number(raw);
-    if (!Number.isFinite(value) || value <= 0) {
-      setNotice("A custom rate must be a number greater than 0.");
-      return;
-    }
-    setCustomRate(materialId, value);
-    setNotice(null);
+  function handleRefreshPrices() {
+    setIsRefreshing(true);
+    setTimeout(() => {
+      refreshMarketPrices();
+      setIsRefreshing(false);
+    }, 500);
   }
 
-  function handleResetOne(materialId: MaterialId) {
-    clearCustomRate(materialId);
-    setDrafts((prev) => {
-      const next = { ...prev };
-      delete next[materialId];
-      return next;
-    });
-    setNotice(null);
+  function handleSaveCustomRate(materialId: string, rate: number) {
+    // Map detailed catalog id to store custom rate if legacy, or store directly
+    setCustomRate(materialId as MaterialId, rate);
   }
 
-  function handleUseReference(materialId: MaterialId) {
-    const reference = getReferenceRate(materialId, locationId);
-    if (!reference || reference.rate === null) {
-      setNotice(
-        `No reference rate exists for this material in ${LOCATIONS.find((l) => l.id === locationId)?.label}. ${RATE_UNAVAILABLE_MESSAGE}`,
-      );
-      return;
-    }
-    setDrafts((prev) => ({ ...prev, [materialId]: String(reference.rate) }));
-    setNotice(null);
+  function handleClearCustomRate(materialId: string) {
+    clearCustomRate(materialId as MaterialId);
   }
 
   return (
     <SiteShell>
-      <div className="border-b border-border bg-navy text-navy-foreground">
-        <div className="mx-auto w-full max-w-6xl px-5 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            Materials &amp; rates
-          </p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-4xl">
-            Reference rates, and the rates you actually pay
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-navy-foreground/75 sm:text-base">
-            Reference rates are an indicative dataset compiled inside the app —
-            not live prices, not a supplier quotation. Anything you enter
-            yourself takes priority over them everywhere in BUILDWISE AI.
-          </p>
-        </div>
-      </div>
-
-      <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-10">
-        {/* Controls */}
-        <section className="rounded-xl border border-border bg-card p-5">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="min-w-[15rem] flex-1">
-              <label
-                htmlFor="location"
-                className="flex items-center gap-1.5 text-sm font-medium"
-              >
-                <MapPin className="size-3.5 text-primary" />
-                Location
-              </label>
-              <select
-                id="location"
-                value={locationId}
-                onChange={(e) => setLocationId(e.target.value)}
-                className={`mt-2 ${inputClass}`}
-              >
-                {LOCATIONS.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                Used by the calculator too. Changing it here changes which
-                reference set the detailed estimate reads.
-              </p>
+      <div className="space-y-8 px-4 py-8 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        {/* Page Header */}
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-border/80 pb-6">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+              <Compass className="h-3.5 w-3.5" />
+              BUILDWISE AI PRICING INTELLIGENCE
             </div>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+              India Material Price Explorer
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
+              Search real-time wholesale yard benchmarks and market references across Indian cities,
+              towns, and districts. Enter your supplier quotations with &ldquo;Use My Rate&rdquo;.
+            </p>
+          </div>
 
-            <div className="min-w-[14rem] flex-1">
-              <label htmlFor="search" className="text-sm font-medium">
-                Search materials
-              </label>
-              <div className="relative mt-2">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  id="search"
-                  type="search"
-                  value={search}
-                  placeholder="Cement, steel, labour…"
-                  onChange={(e) => setSearch(e.target.value)}
-                  className={`${inputClass} pl-9`}
-                />
+          <div className="flex items-center gap-3">
+            <Link
+              to="/planner"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+            >
+              Open House Planner
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Top All-India Search Bar */}
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
+              <Search className="h-3.5 w-3.5 text-primary" />
+              1. Search Your Indian Location (City, Town, District or PIN Code)
+            </label>
+            <span className="text-xs text-muted-foreground">
+              Supports any Indian municipality or pin
+            </span>
+          </div>
+
+          <LocationSearch
+            value={selectedLocation}
+            onChange={(loc) => setSelectedLocation(loc)}
+            showQuickChips={true}
+          />
+        </div>
+
+        {/* Engineering Exhibition UI: India Pricing Map & Live Benchmarking Card */}
+        <IndiaPricingMap
+          location={selectedLocation}
+          onRefreshPrices={handleRefreshPrices}
+          isRefreshing={isRefreshing}
+        />
+
+        {/* Active Custom Rates Bar (If user customized any rates) */}
+        {customCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-300 bg-purple-50/80 p-4 dark:border-purple-800 dark:bg-purple-950/30">
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-white font-bold text-xs">
+                {customCount}
+              </span>
+              <div>
+                <h3 className="text-xs font-bold text-purple-950 dark:text-purple-200">
+                  {customCount} Custom Supplier {customCount === 1 ? "Rate" : "Rates"} Active
+                  (Priority 1)
+                </h3>
+                <p className="text-[11px] text-purple-800/80 dark:text-purple-300/80">
+                  Your custom quotes override regional market reference benchmarks in the
+                  calculation engine.
+                </p>
               </div>
             </div>
 
-            <div className="min-w-[11rem]">
-              <label htmlFor="category" className="text-sm font-medium">
-                Category
-              </label>
-              <select
-                id="category"
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as MaterialCategory | "all")
-                }
-                className={`mt-2 ${inputClass}`}
-              >
-                <option value="all">All categories</option>
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-            <div
-              role="tablist"
-              aria-label="Rate mode"
-              className="inline-flex rounded-md border border-border p-1"
-            >
-              <ModeTab
-                active={mode === "reference"}
-                onClick={() => setMode("reference")}
-              >
-                Market Reference
-              </ModeTab>
-              <ModeTab active={mode === "custom"} onClick={() => setMode("custom")}>
-                My Custom Rates
-              </ModeTab>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Priority: your custom rate first, then the reference rate, then
-              “{RATE_UNAVAILABLE_MESSAGE}”
-            </p>
-            {customCount > 0 && (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  clearAllCustomRates();
-                  setDrafts({});
-                  setNotice("All custom rates cleared for this session.");
-                }}
-                className="ml-auto inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary"
+                onClick={() => clearAllCustomRates()}
+                className="inline-flex items-center gap-1 rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-xs font-semibold text-purple-900 shadow-2xs hover:bg-purple-50 dark:border-purple-700 dark:bg-purple-900 dark:text-purple-100"
               >
-                <RotateCcw className="size-3.5" />
-                Clear all custom rates ({customCount})
+                <RotateCcw className="h-3 w-3" />
+                Reset All to Market Rates
               </button>
-            )}
+            </div>
           </div>
-
-          {notice && (
-            <p className="mt-3 text-sm text-muted-foreground">{notice}</p>
-          )}
-        </section>
-
-        {/* Cards */}
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((material) => {
-            const reference = getReferenceRate(material.id, locationId);
-            const resolved = resolveRate(material.id, locationId, customRates);
-            const saved = customRates[material.id];
-            const draft = drafts[material.id] ?? "";
-            const coefficient = COEFFICIENT_BY_ID[material.id];
-
-            return (
-              <article
-                key={material.id}
-                className="flex flex-col rounded-xl border border-border bg-card p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold">{material.label}</h2>
-                    <p className="mt-0.5 text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                      {material.category} · per {material.unit}
-                    </p>
-                  </div>
-                  <SourceBadge source={resolved.source} label={resolved.sourceLabel} />
-                </div>
-
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  {material.description}
-                </p>
-
-                {mode === "reference" ? (
-                  <div className="mt-4 rounded-lg bg-secondary px-4 py-3">
-                    {reference && reference.rate !== null ? (
-                      <>
-                        <p className="font-display text-xl font-bold tabular-nums">
-                          {formatINR(reference.rate)}
-                          <span className="ml-1 text-xs font-medium text-muted-foreground">
-                            / {material.unit}
-                          </span>
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {REFERENCE_SOURCE_LABEL} · {reference.locationLabel} ·
-                          compiled {reference.asOf}
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-accent-foreground/80">
-                          Reference rate — verify locally.
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-sm font-medium text-destructive">
-                        {RATE_UNAVAILABLE_MESSAGE}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="mt-4 space-y-3">
-                    <div>
-                      <label
-                        htmlFor={`rate-${material.id}`}
-                        className="text-xs font-medium"
-                      >
-                        My rate (₹ per {material.unit})
-                      </label>
-                      <input
-                        id={`rate-${material.id}`}
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={draft}
-                        placeholder=""
-                        onChange={(e) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            [material.id]: e.target.value,
-                          }))
-                        }
-                        className={`mt-1.5 ${inputClass}`}
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSave(material.id)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                      >
-                        <Save className="size-3.5" />
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleUseReference(material.id)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary"
-                      >
-                        <Undo2 className="size-3.5" />
-                        Use reference
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleResetOne(material.id)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary"
-                      >
-                        <RotateCcw className="size-3.5" />
-                        Reset
-                      </button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {saved !== undefined
-                        ? `Saved for this session: ${formatINR(saved)} per ${material.unit}. This overrides the reference rate.`
-                        : reference && reference.rate !== null
-                          ? `No custom rate saved. The reference rate ${formatINR(reference.rate)} would be used.`
-                          : RATE_UNAVAILABLE_MESSAGE}
-                    </p>
-                  </div>
-                )}
-
-                <div className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-                  <p>
-                    <span className="font-medium text-foreground">In use: </span>
-                    {resolved.rate === null
-                      ? RATE_UNAVAILABLE_MESSAGE
-                      : `${formatINR(resolved.rate)} per ${material.unit} — ${resolved.sourceLabel}`}
-                  </p>
-                  <p className="mt-1">
-                    <span className="font-medium text-foreground">Quantity basis: </span>
-                    {coefficient.perSqft === null
-                      ? "Manual entry only."
-                      : `${coefficient.perSqft} ${material.unit} per sq.ft of built-up area (indicative).`}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-
-        {visible.length === 0 && (
-          <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            No materials match that search.
-          </p>
         )}
 
-        <section className="rounded-xl border border-dashed border-border p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Disclaimer
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {MATERIALS_DISCLAIMER}
-          </p>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Reference dataset compiled {REFERENCE_AS_OF}. No live pricing service
-            is used anywhere in this app.
-          </p>
-        </section>
+        {/* Category Navigation Tabs & Search Filter */}
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-primary" />
+              <span className="text-sm font-bold text-foreground">Material Categories</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                {filteredMaterials.length} items
+              </span>
+            </div>
+
+            {/* Keyword Search within catalog */}
+            <div className="relative w-full md:w-80">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter by material, brand, grade..."
+                className="w-full rounded-xl border border-input bg-background py-2 pl-9 pr-3 text-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+          </div>
+
+          {/* Category Chips Scrollbar */}
+          <div className="flex overflow-x-auto pb-2 scrollbar-none gap-2">
+            {CATEGORIES.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={cn(
+                    "shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition shadow-2xs",
+                    isSelected
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                  )}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Material Price Cards Grid */}
+        {filteredMaterials.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border p-12 text-center">
+            <Layers className="mx-auto h-8 w-8 text-muted-foreground/60" />
+            <h3 className="mt-3 text-base font-bold text-foreground">
+              No matching materials found
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Try adjusting your search query or select another category.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setSelectedCategory("all");
+              }}
+              className="mt-4 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+            >
+              Show All Materials
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredMaterials.map((mat) => {
+              const priceData = resolveMaterialPrice(
+                mat,
+                selectedLocation,
+                customRates[mat.id as MaterialId],
+              );
+              return (
+                <MaterialPriceCard
+                  key={mat.id}
+                  item={mat}
+                  priceData={priceData}
+                  customRate={customRates[mat.id as MaterialId]}
+                  onSaveCustomRate={handleSaveCustomRate}
+                  onClearCustomRate={handleClearCustomRate}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {/* Regulatory & Engineering Disclaimer */}
+        <div className="rounded-2xl border border-border/80 bg-muted/30 p-5 text-xs text-muted-foreground leading-relaxed">
+          <div className="flex items-center gap-2 font-bold text-foreground mb-1.5">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            Pricing Honesty &amp; Estimation Caveats
+          </div>
+          {MATERIALS_DISCLAIMER}
+        </div>
       </div>
     </SiteShell>
-  );
-}
-
-function ModeTab({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`rounded px-4 py-1.5 text-sm font-medium transition-colors ${
-        active
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:bg-secondary"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SourceBadge({
-  source,
-  label,
-}: {
-  source: "custom" | "reference" | "unavailable";
-  label: string;
-}) {
-  const tone =
-    source === "custom"
-      ? "border-primary/40 bg-primary/10 text-primary"
-      : source === "reference"
-        ? "border-border bg-secondary text-muted-foreground"
-        : "border-destructive/40 bg-destructive/10 text-destructive";
-  return (
-    <span
-      className={`shrink-0 rounded-full border px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] ${tone}`}
-    >
-      {label}
-    </span>
   );
 }

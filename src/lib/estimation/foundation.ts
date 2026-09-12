@@ -1,8 +1,4 @@
-import {
-  emptyFoundationInputs,
-  type EstimateResult,
-  type FoundationInputs,
-} from "./types";
+import { emptyFoundationInputs, type EstimateResult, type FoundationInputs } from "./types";
 
 /**
  * Calculation engine for the foundation stage.

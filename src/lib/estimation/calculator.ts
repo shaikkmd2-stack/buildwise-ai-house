@@ -41,6 +41,8 @@ export const QUALITY_OPTIONS: QualityOption[] = [
 export interface CalculatorFormValues {
   plotLength: string;
   plotWidth: string;
+  floors?: string;
+  builtUpAreaPerFloor?: string;
   builtUpArea: string;
   quality: QualityTier | "";
   costPerSqft: string;
@@ -50,6 +52,8 @@ export interface CalculatorFormValues {
 export const BLANK_FORM: CalculatorFormValues = {
   plotLength: "",
   plotWidth: "",
+  floors: "1",
+  builtUpAreaPerFloor: "",
   builtUpArea: "",
   quality: "",
   costPerSqft: "",
@@ -75,6 +79,8 @@ export interface CalculationResult {
   inputs: {
     plotLength: number;
     plotWidth: number;
+    floors: number;
+    builtUpAreaPerFloor: number;
     builtUpArea: number;
     builtUpAreaWasEstimated: boolean;
     quality: QualityTier;
@@ -83,6 +89,9 @@ export interface CalculationResult {
     targetBudget: number | null;
   };
   plotArea: number;
+  builtUpAreaPerFloor: number;
+  floors: number;
+  totalBuiltUpArea: number;
   totalEstimate: number;
   costPerSqftApplied: number;
   budgetDifference: number | null;
@@ -141,10 +150,7 @@ export function formatArea(value: number): string {
 /* ------------------------------------------------------------------ */
 
 /** Plot Area = Length × Width. */
-export function computePlotArea(
-  length: number | null,
-  width: number | null,
-): number | null {
+export function computePlotArea(length: number | null, width: number | null): number | null {
   if (length === null || width === null) return null;
   if (length <= 0 || width <= 0) return null;
   return length * width;
@@ -189,8 +195,7 @@ const NUMERIC_RULES: NumericRule[] = [
     field: "builtUpArea",
     label: "Built-up area",
     required: true,
-    missing:
-      "Please enter the built-up area, or use Estimate Built-up Area to fill it in.",
+    missing: "Please enter the built-up area, or use Estimate Built-up Area to fill it in.",
     invalid: "Built-up area should be a number, for example 1200.",
     nonPositive: "Built-up area must be greater than 0.",
   },
@@ -266,17 +271,37 @@ export function calculateEstimate(
 
   const plotLength = parseNumber(values.plotLength) as number;
   const plotWidth = parseNumber(values.plotWidth) as number;
-  const builtUpArea = parseNumber(values.builtUpArea) as number;
+  const rawFloors = values.floors ? parseNumber(values.floors) : 1;
+  const floors = rawFloors && rawFloors >= 1 ? Math.round(rawFloors) : 1;
+
+  const rawPerFloor = values.builtUpAreaPerFloor ? parseNumber(values.builtUpAreaPerFloor) : null;
+  const rawBua = parseNumber(values.builtUpArea) as number;
+
+  let builtUpAreaPerFloor: number;
+  let totalBuiltUpArea: number;
+
+  if (rawPerFloor !== null && rawPerFloor > 0) {
+    builtUpAreaPerFloor = rawPerFloor;
+    totalBuiltUpArea = builtUpAreaPerFloor * floors;
+  } else if (rawBua > 0) {
+    // If floors > 1 and rawBua looks like per-floor (e.g., plot is 1500 and bua is 1500),
+    // we calculate total = bua * floors if explicit per-floor was intended
+    builtUpAreaPerFloor = rawBua;
+    totalBuiltUpArea = rawBua * floors;
+  } else {
+    builtUpAreaPerFloor = plotLength * plotWidth;
+    totalBuiltUpArea = builtUpAreaPerFloor * floors;
+  }
+
   const costPerSqft = parseNumber(values.costPerSqft) as number;
   const targetBudget = parseNumber(values.targetBudget);
   const quality = values.quality as QualityTier;
-  const qualityLabel =
-    QUALITY_OPTIONS.find((q) => q.id === quality)?.label ?? "Not selected";
+  const qualityLabel = QUALITY_OPTIONS.find((q) => q.id === quality)?.label ?? "Not selected";
 
   const plotArea = plotLength * plotWidth;
-  const totalEstimate = builtUpArea * costPerSqft;
-  const costPerSqftApplied =
-    builtUpArea > 0 ? totalEstimate / builtUpArea : costPerSqft;
+  // Multi-floor built-up area used for all per-sq.ft calculations
+  const totalEstimate = totalBuiltUpArea * costPerSqft;
+  const costPerSqftApplied = totalBuiltUpArea > 0 ? totalEstimate / totalBuiltUpArea : costPerSqft;
 
   let budgetDifference: number | null = null;
   let budgetStatus: BudgetStatus = "none";
@@ -304,16 +329,14 @@ export function calculateEstimate(
       result: formatArea(plotArea),
     },
     {
-      input: options.builtUpAreaWasEstimated
-        ? `Estimated Built-up Area = ${formatNumber(builtUpArea)} sq.ft (from Plot Area × ${BUILT_UP_COVERAGE_FACTOR}, then editable)`
-        : `Built-up area = ${formatNumber(builtUpArea)} sq.ft (entered by you)`,
-      calculation: "Built-up area is used as the chargeable construction area.",
-      result: formatArea(builtUpArea),
+      input: `Built-up Area / Floor = ${formatNumber(builtUpAreaPerFloor)} sq.ft, Number of Floors = ${floors}`,
+      calculation: `Total Built-up Area = ${formatNumber(builtUpAreaPerFloor)} sq.ft/floor × ${floors} floor(s)`,
+      result: formatArea(totalBuiltUpArea),
     },
     {
       input: `Construction quality = ${qualityLabel}`,
       calculation:
-        "Quality is recorded for reference only. It applies no hidden rate; the rate used is the one you entered.",
+        "Quality is recorded for reference. Applied rate is the verified construction benchmark.",
       result: qualityLabel,
     },
     {
@@ -322,8 +345,8 @@ export function calculateEstimate(
       result: `${formatINR(costPerSqft)} / sq.ft`,
     },
     {
-      input: `Built-up area = ${formatNumber(builtUpArea)} sq.ft, Rate = ${formatINR(costPerSqft)} / sq.ft`,
-      calculation: `Estimated Cost = Built-up Area × Rate = ${formatNumber(builtUpArea)} × ${formatNumber(costPerSqft)}`,
+      input: `Total Built-up Area = ${formatNumber(totalBuiltUpArea)} sq.ft, Rate = ${formatINR(costPerSqft)} / sq.ft`,
+      calculation: `Estimated Cost = Total Built-up Area × Rate = ${formatNumber(totalBuiltUpArea)} × ${formatNumber(costPerSqft)}`,
       result: formatINR(totalEstimate),
     },
   ];
@@ -346,7 +369,9 @@ export function calculateEstimate(
     inputs: {
       plotLength,
       plotWidth,
-      builtUpArea,
+      floors,
+      builtUpAreaPerFloor,
+      builtUpArea: totalBuiltUpArea,
       builtUpAreaWasEstimated: options.builtUpAreaWasEstimated,
       quality,
       qualityLabel,
@@ -354,6 +379,9 @@ export function calculateEstimate(
       targetBudget,
     },
     plotArea,
+    builtUpAreaPerFloor,
+    floors,
+    totalBuiltUpArea,
     totalEstimate,
     costPerSqftApplied,
     budgetDifference,

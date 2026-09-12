@@ -18,8 +18,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:description",
-        content:
-          "Plan foundation works with modular inputs you control and no invented figures.",
+        content: "Plan foundation works with modular inputs you control and no invented figures.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -70,9 +69,8 @@ function Index() {
               Plan the foundation before the concrete decides for you.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-navy-foreground/75 sm:text-lg">
-              BUILDWISE AI gives foundation works a clear structure: modular
-              inputs, values you control end to end, and an estimate engine that
-              stays quiet until it can be trusted.
+              BUILDWISE AI gives foundation works a clear structure: modular inputs, values you
+              control end to end, and an estimate engine that stays quiet until it can be trusted.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -98,9 +96,7 @@ function Index() {
               ["Engine", "Staged"],
             ].map(([k, v]) => (
               <div key={k} className="bg-navy px-5 py-6">
-                <dt className="text-xs uppercase tracking-[0.16em] text-navy-foreground/55">
-                  {k}
-                </dt>
+                <dt className="text-xs uppercase tracking-[0.16em] text-navy-foreground/55">{k}</dt>
                 <dd className="mt-2 font-display text-lg font-semibold">{v}</dd>
               </div>
             ))}
@@ -122,9 +118,7 @@ function Index() {
                 <f.icon className="size-5" />
               </span>
               <h3 className="mt-4 text-base font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {f.body}
-              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
             </div>
           ))}
         </div>
@@ -151,13 +145,9 @@ function Index() {
               ],
             ].map(([n, t, b]) => (
               <div key={n}>
-                <span className="font-display text-sm font-bold text-primary">
-                  {n}
-                </span>
+                <span className="font-display text-sm font-bold text-primary">{n}</span>
                 <h3 className="mt-2 text-lg font-semibold">{t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {b}
-                </p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{b}</p>
               </div>
             ))}
           </div>

@@ -2,7 +2,9 @@ import { useSyncExternalStore } from "react";
 import type { CalculationResult } from "./calculator";
 import type { DetailedResult, EstimationMethod, ManualQuantities } from "./detailed";
 import type { HousePlanSnapshot } from "./house-plan";
+import { LocationInfo, NATIONAL_LOCATION, resolveLocation } from "./locations-data";
 import { DEFAULT_LOCATION_ID, type CustomRates, type MaterialId } from "./materials";
+import { getLastPriceUpdateTime, refreshPriceUpdateTimestamp } from "./pricing-service";
 
 /**
  * In-memory session state shared between the calculator, the materials
@@ -14,23 +16,27 @@ import { DEFAULT_LOCATION_ID, type CustomRates, type MaterialId } from "./materi
 
 export interface SessionState {
   locationId: string;
+  selectedLocation: LocationInfo;
   customRates: CustomRates;
   manualQuantities: ManualQuantities;
   method: EstimationMethod;
   quickResult: CalculationResult | null;
   detailedResult: DetailedResult | null;
   housePlan: HousePlanSnapshot | null;
+  lastPriceUpdate: string;
 }
 
 function blankState(): SessionState {
   return {
     locationId: DEFAULT_LOCATION_ID,
+    selectedLocation: NATIONAL_LOCATION,
     customRates: {},
     manualQuantities: {},
     method: "quick",
     quickResult: null,
     detailedResult: null,
     housePlan: null,
+    lastPriceUpdate: getLastPriceUpdateTime(),
   };
 }
 
@@ -102,13 +108,34 @@ export function useHousePlan(): HousePlanSnapshot | null {
 
 /* --------------------------- location ------------------------------ */
 
+export function setSelectedLocation(location: LocationInfo) {
+  state.selectedLocation = location;
+  state.locationId = location.id;
+  emit();
+}
+
 export function setLocationId(locationId: string) {
   state.locationId = locationId;
+  state.selectedLocation = resolveLocation(locationId);
   emit();
 }
 
 export function useLocationId(): string {
   return useSessionState().locationId;
+}
+
+export function useSelectedLocation(): LocationInfo {
+  return useSessionState().selectedLocation;
+}
+
+export function refreshMarketPrices() {
+  const newTimestamp = refreshPriceUpdateTimestamp();
+  state.lastPriceUpdate = newTimestamp;
+  emit();
+}
+
+export function useLastPriceUpdate(): string {
+  return useSessionState().lastPriceUpdate;
 }
 
 /* -------------------------- custom rates --------------------------- */

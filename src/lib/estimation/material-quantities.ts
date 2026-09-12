@@ -61,8 +61,7 @@ function n(value: number, digits = 0): string {
  */
 export function buildProfile(inputs: QuantityInputs): QuantityProfile {
   const area = Math.max(inputs.builtUpArea, 0);
-  const footprint =
-    inputs.plotArea && inputs.plotArea > 0 ? inputs.plotArea * 0.6 : null;
+  const footprint = inputs.plotArea && inputs.plotArea > 0 ? inputs.plotArea * 0.6 : null;
   const floors = footprint ? clamp(Math.round(area / footprint), 1, 4) : 1;
   const bedrooms = clamp(Math.round(area / 450), 1, 6);
   const bathrooms = clamp(Math.round(bedrooms * 0.9), 1, 6);
@@ -106,9 +105,10 @@ const PAINT_BUCKET_LITRES = 20;
  * Estimated material quantities, computed from the current inputs.
  * Returns an empty list when there is no usable built-up area.
  */
-export function estimateMaterialQuantities(
-  inputs: QuantityInputs,
-): { rows: QuantityRow[]; profile: QuantityProfile } {
+export function estimateMaterialQuantities(inputs: QuantityInputs): {
+  rows: QuantityRow[];
+  profile: QuantityProfile;
+} {
   const area = Math.max(inputs.builtUpArea, 0);
   const profile = buildProfile(inputs);
   if (area <= 0) return { rows: [], profile };
@@ -138,8 +138,7 @@ export function estimateMaterialQuantities(
 
   /* Paint */
   const paintableSqft = wallAreaSqft * 2 + area;
-  const paintLitres =
-    (paintableSqft * PAINT_COATS) / PAINT_COVERAGE_SQFT_PER_LITRE;
+  const paintLitres = (paintableSqft * PAINT_COATS) / PAINT_COVERAGE_SQFT_PER_LITRE;
   const paintBuckets = Math.ceil(paintLitres / PAINT_BUCKET_LITRES);
 
   /* Electrical */
@@ -161,8 +160,7 @@ export function estimateMaterialQuantities(
 
   /* Doors and windows — from configuration. */
   const doors = 1 + 1 + bedrooms + bathrooms + 1 + (floors > 1 ? 1 : 0);
-  const windows =
-    Math.round(bedrooms * 1.5) + bathrooms + 3 + (floors > 1 ? 2 : 0);
+  const windows = Math.round(bedrooms * 1.5) + bathrooms + 3 + (floors > 1 ? 2 : 0);
 
   /* Labour */
   const workerDays = area * LABOUR_DAYS_PER_SQFT[quality] * floorFactor;
@@ -273,7 +271,8 @@ export function estimateMaterialQuantities(
       label: "Other materials",
       value: "Based on selected specifications",
       unit: "",
-      basis: "Anything outside the list above — compound wall, sump, statutory charges and similar.",
+      basis:
+        "Anything outside the list above — compound wall, sump, statutory charges and similar.",
     },
   ];
 

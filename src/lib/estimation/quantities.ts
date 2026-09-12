@@ -56,22 +56,19 @@ export const QUANTITY_COEFFICIENTS: QuantityCoefficient[] = [
     materialId: "aggregate",
     perSqft: 1.35,
     unit: "cu.ft",
-    assumption:
-      "1.35 cu.ft of coarse aggregate per sq.ft of built-up area for RCC work.",
+    assumption: "1.35 cu.ft of coarse aggregate per sq.ft of built-up area for RCC work.",
   },
   {
     materialId: "labour",
     perSqft: 1,
     unit: "sq.ft",
-    assumption:
-      "Civil labour is charged against the full built-up area, at one unit per sq.ft.",
+    assumption: "Civil labour is charged against the full built-up area, at one unit per sq.ft.",
   },
   {
     materialId: "flooring",
     perSqft: 1,
     unit: "sq.ft",
-    assumption:
-      "Flooring area is taken as equal to the built-up area, at one unit per sq.ft.",
+    assumption: "Flooring area is taken as equal to the built-up area, at one unit per sq.ft.",
   },
   {
     materialId: "paint",
@@ -84,15 +81,13 @@ export const QUANTITY_COEFFICIENTS: QuantityCoefficient[] = [
     materialId: "electrical",
     perSqft: 1,
     unit: "sq.ft",
-    assumption:
-      "Electrical work is charged against the full built-up area, at one unit per sq.ft.",
+    assumption: "Electrical work is charged against the full built-up area, at one unit per sq.ft.",
   },
   {
     materialId: "plumbing",
     perSqft: 1,
     unit: "sq.ft",
-    assumption:
-      "Plumbing work is charged against the full built-up area, at one unit per sq.ft.",
+    assumption: "Plumbing work is charged against the full built-up area, at one unit per sq.ft.",
   },
   {
     materialId: "doors_windows",

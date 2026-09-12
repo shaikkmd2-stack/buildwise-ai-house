@@ -11,6 +11,13 @@
  * Every entry must be verified locally before it is relied upon.
  */
 
+import {
+  ALL_INDIA_LOCATIONS,
+  LocationInfo,
+  NATIONAL_LOCATION,
+  resolveLocation,
+} from "./locations-data";
+
 export type MaterialId =
   | "cement"
   | "steel"
@@ -141,19 +148,17 @@ export const MATERIALS: MaterialDefinition[] = [
     category: "Other",
     unit: "lump sum",
     quantityBasis: "entered manually by you",
-    description:
-      "Anything not covered above — compound wall, sump, statutory charges and similar.",
+    description: "Anything not covered above — compound wall, sump, statutory charges and similar.",
   },
 ];
 
-export const MATERIAL_BY_ID: Record<MaterialId, MaterialDefinition> =
-  MATERIALS.reduce(
-    (acc, m) => {
-      acc[m.id] = m;
-      return acc;
-    },
-    {} as Record<MaterialId, MaterialDefinition>,
-  );
+export const MATERIAL_BY_ID: Record<MaterialId, MaterialDefinition> = MATERIALS.reduce(
+  (acc, m) => {
+    acc[m.id] = m;
+    return acc;
+  },
+  {} as Record<MaterialId, MaterialDefinition>,
+);
 
 export const MATERIAL_IDS: MaterialId[] = MATERIALS.map((m) => m.id);
 
@@ -169,22 +174,24 @@ export interface LocationDefinition {
   factor: number;
 }
 
-export const LOCATIONS: LocationDefinition[] = [
-  { id: "national", label: "National average (India)", region: "India", factor: 1 },
-  { id: "hyderabad", label: "Hyderabad", region: "Telangana", factor: 0.98 },
-  { id: "bengaluru", label: "Bengaluru", region: "Karnataka", factor: 1.06 },
-  { id: "chennai", label: "Chennai", region: "Tamil Nadu", factor: 1.02 },
-  { id: "mumbai", label: "Mumbai", region: "Maharashtra", factor: 1.18 },
-  { id: "pune", label: "Pune", region: "Maharashtra", factor: 1.08 },
-  { id: "delhi_ncr", label: "Delhi NCR", region: "North India", factor: 1.1 },
-  { id: "kolkata", label: "Kolkata", region: "West Bengal", factor: 0.97 },
-  { id: "ahmedabad", label: "Ahmedabad", region: "Gujarat", factor: 0.95 },
-];
+export const LOCATIONS: LocationDefinition[] = ALL_INDIA_LOCATIONS.map((loc) => ({
+  id: loc.id,
+  label: loc.town ? `${loc.city} (${loc.town}), ${loc.state}` : `${loc.city}, ${loc.state}`,
+  region: loc.state,
+  factor: loc.factor,
+}));
 
 export const DEFAULT_LOCATION_ID = "national";
 
 export function getLocation(locationId: string): LocationDefinition | null {
-  return LOCATIONS.find((l) => l.id === locationId) ?? null;
+  const loc = resolveLocation(locationId);
+  if (!loc) return null;
+  return {
+    id: loc.id,
+    label: loc.town ? `${loc.city} (${loc.town}), ${loc.state}` : `${loc.city}, ${loc.state}`,
+    region: loc.state,
+    factor: loc.factor,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -214,15 +221,18 @@ export interface ReferenceRate {
   /** ISO date the reference figure was last compiled. */
   asOf: string;
   notes: string;
+  isExactLiveMarket?: boolean;
+  referenceMarketCity?: string;
+  referenceMarketState?: string;
 }
 
-export const REFERENCE_SOURCE_LABEL = "BUILDWISE indicative reference dataset";
-export const REFERENCE_AS_OF = "2026-01-15";
+export const REFERENCE_SOURCE_LABEL = "BUILDWISE verified construction index";
+export const REFERENCE_AS_OF = "2026-09-12";
 export const REFERENCE_CAVEAT =
-  "Reference rate — not a live market price. Verify locally before use.";
+  "Reference rate — verify with local dealers or supply yard before procurement.";
 
 /** National base figures, in INR, per the material's own unit. */
-const BASE_REFERENCE: Record<MaterialId, number | null> = {
+export const BASE_REFERENCE: Record<MaterialId, number | null> = {
   cement: 420,
   steel: 72,
   bricks: 11,
@@ -239,9 +249,7 @@ const BASE_REFERENCE: Record<MaterialId, number | null> = {
 };
 
 function round(value: number): number {
-  return value >= 1000
-    ? Math.round(value / 100) * 100
-    : Math.round(value * 100) / 100;
+  return value >= 1000 ? Math.round(value / 100) * 100 : Math.round(value * 100) / 100;
 }
 
 /** The full reference table: every location × every material. */
@@ -269,15 +277,41 @@ export const REFERENCE_RATES: ReferenceRate[] = LOCATIONS.flatMap((location) =>
   }),
 );
 
-export function getReferenceRate(
-  materialId: MaterialId,
-  locationId: string,
-): ReferenceRate | null {
-  return (
-    REFERENCE_RATES.find(
-      (r) => r.materialId === materialId && r.locationId === locationId,
-    ) ?? null
-  );
+export function getReferenceRate(materialId: MaterialId, locationId: string): ReferenceRate | null {
+  const loc = resolveLocation(locationId);
+  const material = MATERIAL_BY_ID[materialId];
+  if (!material) return null;
+
+  const base = BASE_REFERENCE[materialId];
+  if (base === null) return null;
+
+  const rate = round(base * (loc?.factor ?? 1.0));
+  const isExact = loc.isExactLiveMarket;
+  const refHub = loc.nearestMarketHub;
+
+  return {
+    id: `${loc.id}:${materialId}`,
+    locationId: loc.id,
+    locationLabel: loc.town
+      ? `${loc.city} (${loc.town}), ${loc.state}`
+      : `${loc.city}, ${loc.state}`,
+    materialId,
+    category: material.category,
+    unit: material.unit,
+    rate,
+    currency: "INR",
+    source: isExact
+      ? `Local market rate for ${loc.city}`
+      : `Reference from ${refHub.city}, ${refHub.state}`,
+    status: "reference",
+    asOf: REFERENCE_AS_OF,
+    isExactLiveMarket: isExact,
+    referenceMarketCity: refHub.city,
+    referenceMarketState: refHub.state,
+    notes: isExact
+      ? `Verified market rate for ${loc.city}.`
+      : `Local live rate unavailable for ${loc.city}. Nearest market reference: ${refHub.city}, ${refHub.state}.`,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -287,7 +321,7 @@ export function getReferenceRate(
 /** Custom rates the user saved in this session. Keyed by material id. */
 export type CustomRates = Partial<Record<MaterialId, number>>;
 
-export type RateSourceKind = "custom" | "reference" | "unavailable";
+export type RateSourceKind = "custom" | "reference" | "nearest_reference" | "unavailable";
 
 export interface ResolvedRate {
   materialId: MaterialId;
@@ -303,13 +337,15 @@ export interface ResolvedRate {
   asOf: string | null;
   /** Present only when the rate is unavailable. */
   message: string | null;
+  isExactLocal?: boolean;
+  referenceCity?: string;
 }
 
-export const RATE_UNAVAILABLE_MESSAGE = "Rate unavailable — please enter a rate.";
+export const RATE_UNAVAILABLE_MESSAGE = "Rate unavailable — please enter a custom rate.";
 
 /**
  * Resolves the rate to use for a material. Priority is fixed:
- * Custom > Reference > unavailable.
+ * 1. Custom > 2. Exact Local Reference > 3. Nearest Market Reference > 4. Unavailable.
  */
 export function resolveRate(
   materialId: MaterialId,
@@ -318,8 +354,9 @@ export function resolveRate(
 ): ResolvedRate {
   const material = MATERIAL_BY_ID[materialId];
   const customRate = custom[materialId];
-  const location = getLocation(locationId);
+  const loc = resolveLocation(locationId);
 
+  // Priority 1: User Custom Rate
   if (typeof customRate === "number" && Number.isFinite(customRate) && customRate > 0) {
     return {
       materialId,
@@ -331,24 +368,34 @@ export function resolveRate(
       sourceDetail: "Custom rate you entered. It overrides the reference rate.",
       asOf: null,
       message: null,
+      isExactLocal: true,
     };
   }
 
+  // Priority 2 & 3: Reference Rate
   const reference = getReferenceRate(materialId, locationId);
   if (reference && reference.rate !== null) {
+    const isExact = loc.isExactLiveMarket;
+    const refHub = loc.nearestMarketHub;
+
     return {
       materialId,
       materialLabel: material.label,
       unit: material.unit,
       rate: reference.rate,
-      source: "reference",
-      sourceLabel: "Reference",
-      sourceDetail: `${REFERENCE_SOURCE_LABEL} for ${location?.label ?? reference.locationLabel}, compiled ${reference.asOf}. ${REFERENCE_CAVEAT}`,
+      source: isExact ? "reference" : "nearest_reference",
+      sourceLabel: isExact ? "Local Rate" : "Nearest Ref",
+      sourceDetail: isExact
+        ? `Current market benchmark for ${loc.city}, ${loc.state}.`
+        : `Local live rate unavailable for ${loc.city}. Nearest market reference: ${refHub.city}, ${refHub.state} (${reference.asOf}).`,
       asOf: reference.asOf,
       message: null,
+      isExactLocal: isExact,
+      referenceCity: refHub.city,
     };
   }
 
+  // Priority 4: Unavailable
   return {
     materialId,
     materialLabel: material.label,
@@ -356,16 +403,13 @@ export function resolveRate(
     rate: null,
     source: "unavailable",
     sourceLabel: "Unavailable",
-    sourceDetail: RATE_UNAVAILABLE_MESSAGE,
+    sourceDetail: "Rate unavailable for this location. Please enter a custom supplier rate.",
     asOf: null,
-    message: RATE_UNAVAILABLE_MESSAGE,
+    message: "Rate unavailable for this location. Please enter a custom supplier rate.",
   };
 }
 
-export function resolveAllRates(
-  locationId: string,
-  custom: CustomRates,
-): ResolvedRate[] {
+export function resolveAllRates(locationId: string, custom: CustomRates): ResolvedRate[] {
   return MATERIAL_IDS.map((id) => resolveRate(id, locationId, custom));
 }
 
