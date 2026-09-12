@@ -55,12 +55,30 @@ import {
   resetSession,
   setCalculationResult,
   setDetailedResult,
+  setHousePlan,
   setLocationId,
   setManualQuantity,
   useCustomRates,
   useLocationId,
   useManualQuantities,
 } from "@/lib/estimation/store";
+import {
+  BUILT_UP_ESTIMATION_EXPLANATION,
+  FEATURE_DEFINITIONS,
+  PLANNER_STEPS,
+  ROOM_DEFINITIONS,
+  buildDemoExample,
+  createBlankHousePlan,
+  estimateBuiltUpFromPlan,
+  snapshotHousePlan,
+  toCount,
+  validateHousePlan,
+  type FeatureId,
+  type HousePlanErrors,
+  type HousePlanValues,
+  type RoomId,
+  type YesNo,
+} from "@/lib/estimation/house-plan";
 
 export const Route = createFileRoute("/planner")({
   head: () => ({
