@@ -123,6 +123,9 @@ function PlannerPage() {
   const [preview, setPreview] = useState<DetailedResult | null>(null);
   const [simMaterial, setSimMaterial] = useState<MaterialId | "">("");
   const [simRate, setSimRate] = useState("");
+  const [plan, setPlan] = useState<HousePlanValues>(() => createBlankHousePlan());
+  const [planErrors, setPlanErrors] = useState<HousePlanErrors>({});
+  const [builtUpMode, setBuiltUpMode] = useState<"known" | "estimate" | "">("");
 
   const plotArea = useMemo(
     () =>
