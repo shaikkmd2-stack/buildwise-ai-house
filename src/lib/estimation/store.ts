@@ -19,6 +19,7 @@ export interface SessionState {
   method: EstimationMethod;
   quickResult: CalculationResult | null;
   detailedResult: DetailedResult | null;
+  housePlan: HousePlanSnapshot | null;
 }
 
 function blankState(): SessionState {
@@ -29,6 +30,7 @@ function blankState(): SessionState {
     method: "quick",
     quickResult: null,
     detailedResult: null,
+    housePlan: null,
   };
 }
 
