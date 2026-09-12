@@ -55,12 +55,30 @@ import {
   resetSession,
   setCalculationResult,
   setDetailedResult,
+  setHousePlan,
   setLocationId,
   setManualQuantity,
   useCustomRates,
   useLocationId,
   useManualQuantities,
 } from "@/lib/estimation/store";
+import {
+  BUILT_UP_ESTIMATION_EXPLANATION,
+  FEATURE_DEFINITIONS,
+  PLANNER_STEPS,
+  ROOM_DEFINITIONS,
+  buildDemoExample,
+  createBlankHousePlan,
+  estimateBuiltUpFromPlan,
+  snapshotHousePlan,
+  toCount,
+  validateHousePlan,
+  type FeatureId,
+  type HousePlanErrors,
+  type HousePlanValues,
+  type RoomId,
+  type YesNo,
+} from "@/lib/estimation/house-plan";
 
 export const Route = createFileRoute("/planner")({
   head: () => ({
@@ -105,6 +123,9 @@ function PlannerPage() {
   const [preview, setPreview] = useState<DetailedResult | null>(null);
   const [simMaterial, setSimMaterial] = useState<MaterialId | "">("");
   const [simRate, setSimRate] = useState("");
+  const [plan, setPlan] = useState<HousePlanValues>(() => createBlankHousePlan());
+  const [planErrors, setPlanErrors] = useState<HousePlanErrors>({});
+  const [builtUpMode, setBuiltUpMode] = useState<"known" | "estimate" | "">("");
 
   const plotArea = useMemo(
     () =>
@@ -147,9 +168,11 @@ function PlannerPage() {
       setNotice("Enter the plot length and width before estimating built-up area.");
       return;
     }
-    const estimated = estimateBuiltUpArea(plotArea);
+    const floors = toCount(plan.floors);
+    const estimated = estimateBuiltUpFromPlan(plotArea, floors);
     setValues((prev) => ({ ...prev, builtUpArea: String(estimated) }));
     setBuiltUpWasEstimated(true);
+    setBuiltUpMode("estimate");
     setErrors((prev) => {
       const next = { ...prev };
       delete next.builtUpArea;
@@ -157,7 +180,72 @@ function PlannerPage() {
     });
     setPreview(null);
     setNotice(
-      `Estimated Built-up Area filled in as ${formatArea(estimated)} (Plot Area × ${BUILT_UP_COVERAGE_FACTOR}). You can change it.`,
+      `Estimated Built-up Area filled in as ${formatArea(estimated)} (Plot Area × ${BUILT_UP_COVERAGE_FACTOR} × ${floors > 0 ? floors : 1} floor${floors > 1 ? "s" : ""}). You can change it.`,
+    );
+  }
+
+  function setPlanField<K extends keyof HousePlanValues>(
+    field: K,
+    value: HousePlanValues[K],
+  ) {
+    setPlan((prev) => ({ ...prev, [field]: value }));
+    setPlanErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field as keyof HousePlanErrors];
+      return next;
+    });
+    setNotice(null);
+    setPreview(null);
+  }
+
+  function setRoom(room: RoomId, value: string) {
+    setPlan((prev) => ({ ...prev, rooms: { ...prev.rooms, [room]: value } }));
+    setPlanErrors((prev) => {
+      if (!prev[room]) return prev;
+      const next = { ...prev };
+      delete next[room];
+      return next;
+    });
+    setNotice(null);
+    setPreview(null);
+  }
+
+  function stepRoom(room: RoomId, delta: number) {
+    const current = toCount(plan.rooms[room]);
+    const next = Math.max(0, current + delta);
+    setRoom(room, String(next));
+  }
+
+  function toggleFeature(feature: FeatureId) {
+    setPlan((prev) => ({
+      ...prev,
+      features: prev.features.includes(feature)
+        ? prev.features.filter((f) => f !== feature)
+        : [...prev.features, feature],
+    }));
+    setNotice(null);
+    setPreview(null);
+  }
+
+  function handleLoadDemo() {
+    const demo = buildDemoExample();
+    setValues({
+      plotLength: demo.plotLength,
+      plotWidth: demo.plotWidth,
+      builtUpArea: demo.builtUpArea,
+      quality: demo.quality,
+      costPerSqft: demo.costPerSqft,
+      targetBudget: demo.targetBudget,
+    });
+    setPlan(demo.plan);
+    setBuiltUpMode("known");
+    setBuiltUpWasEstimated(false);
+    setErrors({});
+    setPlanErrors({});
+    setPreview(null);
+    setNotice(
+      "Demo example loaded. Every value is editable — change anything before you analyse.",
     );
   }
 
@@ -196,15 +284,20 @@ function PlannerPage() {
   }
 
   function handleCalculate() {
+    const nextPlanErrors = validateHousePlan(plan);
+    setPlanErrors(nextPlanErrors);
+    const planIsValid = Object.keys(nextPlanErrors).length === 0;
+
     if (method === "quick") {
       const { errors: nextErrors, result } = calculateEstimate(values, {
         builtUpAreaWasEstimated: builtUpWasEstimated,
       });
       setErrors(nextErrors);
-      if (!result) {
-        setNotice("Please fix the highlighted fields and calculate again.");
+      if (!result || !planIsValid) {
+        setNotice("Please fix the highlighted fields and analyse again.");
         return;
       }
+      setHousePlan(snapshotHousePlan(plan));
       setCalculationResult(result);
       setNotice(null);
       navigate({ to: "/results" });
@@ -213,6 +306,11 @@ function PlannerPage() {
 
     const result = buildDetailed();
     if (!result) return;
+    if (!planIsValid) {
+      setNotice("Please fix the highlighted fields and analyse again.");
+      return;
+    }
+    setHousePlan(snapshotHousePlan(plan));
     setDetailedResult(result);
     setPreview(result);
     setNotice(null);
@@ -231,6 +329,9 @@ function PlannerPage() {
   function handleResetToBlank() {
     setValues({ ...BLANK_FORM });
     setErrors({});
+    setPlan(createBlankHousePlan());
+    setPlanErrors({});
+    setBuiltUpMode("");
     setBuiltUpWasEstimated(false);
     setQtyDrafts({});
     setPreview(null);
@@ -268,6 +369,58 @@ function PlannerPage() {
 
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-6">
+          {/* Progress + demo controls */}
+          <section className="rounded-xl border border-border bg-card p-5">
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-semibold uppercase tracking-[0.12em]">
+              {PLANNER_STEPS.map((step, i) => {
+                const done = stepDone[step.id];
+                return (
+                  <li key={step.id} className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors ${
+                        done
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      {done ? (
+                        <Check className="size-3.5" />
+                      ) : (
+                        <span className="tabular-nums">{i + 1}</span>
+                      )}
+                      {step.label}
+                    </span>
+                    {i < PLANNER_STEPS.length - 1 && (
+                      <span className="text-muted-foreground/50">→</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold transition-colors hover:bg-secondary"
+              >
+                <Wand2 className="size-3.5" />
+                Load Demo Example
+              </button>
+              <button
+                type="button"
+                onClick={handleResetToBlank}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-semibold transition-colors hover:bg-secondary"
+              >
+                <RotateCcw className="size-3.5" />
+                Reset Form
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Demo values appear only when you press Load Demo Example. Nothing is
+              pre-filled otherwise.
+            </p>
+          </section>
+
           {/* Method */}
           <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex items-baseline justify-between gap-4">

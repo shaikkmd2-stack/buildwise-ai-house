@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { CalculationResult } from "./calculator";
 import type { DetailedResult, EstimationMethod, ManualQuantities } from "./detailed";
+import type { HousePlanSnapshot } from "./house-plan";
 import { DEFAULT_LOCATION_ID, type CustomRates, type MaterialId } from "./materials";
 
 /**
@@ -18,6 +19,7 @@ export interface SessionState {
   method: EstimationMethod;
   quickResult: CalculationResult | null;
   detailedResult: DetailedResult | null;
+  housePlan: HousePlanSnapshot | null;
 }
 
 function blankState(): SessionState {
@@ -28,6 +30,7 @@ function blankState(): SessionState {
     method: "quick",
     quickResult: null,
     detailedResult: null,
+    housePlan: null,
   };
 }
 
@@ -84,6 +87,17 @@ export function useCalculationResult(): CalculationResult | null {
 
 export function useDetailedResult(): DetailedResult | null {
   return useSessionState().detailedResult;
+}
+
+/* --------------------------- house plan ---------------------------- */
+
+export function setHousePlan(plan: HousePlanSnapshot | null) {
+  state.housePlan = plan;
+  emit();
+}
+
+export function useHousePlan(): HousePlanSnapshot | null {
+  return useSessionState().housePlan;
 }
 
 /* --------------------------- location ------------------------------ */
