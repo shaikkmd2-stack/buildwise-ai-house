@@ -89,6 +89,17 @@ export function useDetailedResult(): DetailedResult | null {
   return useSessionState().detailedResult;
 }
 
+/* --------------------------- house plan ---------------------------- */
+
+export function setHousePlan(plan: HousePlanSnapshot | null) {
+  state.housePlan = plan;
+  emit();
+}
+
+export function useHousePlan(): HousePlanSnapshot | null {
+  return useSessionState().housePlan;
+}
+
 /* --------------------------- location ------------------------------ */
 
 export function setLocationId(locationId: string) {
