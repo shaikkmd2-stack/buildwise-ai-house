@@ -329,6 +329,9 @@ function PlannerPage() {
   function handleResetToBlank() {
     setValues({ ...BLANK_FORM });
     setErrors({});
+    setPlan(createBlankHousePlan());
+    setPlanErrors({});
+    setBuiltUpMode("");
     setBuiltUpWasEstimated(false);
     setQtyDrafts({});
     setPreview(null);
