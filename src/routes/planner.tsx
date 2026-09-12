@@ -284,6 +284,10 @@ function PlannerPage() {
   }
 
   function handleCalculate() {
+    const nextPlanErrors = validateHousePlan(plan);
+    setPlanErrors(nextPlanErrors);
+    const planIsValid = Object.keys(nextPlanErrors).length === 0;
+
     if (method === "quick") {
       const { errors: nextErrors, result } = calculateEstimate(values, {
         builtUpAreaWasEstimated: builtUpWasEstimated,
