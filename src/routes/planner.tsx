@@ -168,9 +168,11 @@ function PlannerPage() {
       setNotice("Enter the plot length and width before estimating built-up area.");
       return;
     }
-    const estimated = estimateBuiltUpArea(plotArea);
+    const floors = toCount(plan.floors);
+    const estimated = estimateBuiltUpFromPlan(plotArea, floors);
     setValues((prev) => ({ ...prev, builtUpArea: String(estimated) }));
     setBuiltUpWasEstimated(true);
+    setBuiltUpMode("estimate");
     setErrors((prev) => {
       const next = { ...prev };
       delete next.builtUpArea;
@@ -178,7 +180,72 @@ function PlannerPage() {
     });
     setPreview(null);
     setNotice(
-      `Estimated Built-up Area filled in as ${formatArea(estimated)} (Plot Area × ${BUILT_UP_COVERAGE_FACTOR}). You can change it.`,
+      `Estimated Built-up Area filled in as ${formatArea(estimated)} (Plot Area × ${BUILT_UP_COVERAGE_FACTOR} × ${floors > 0 ? floors : 1} floor${floors > 1 ? "s" : ""}). You can change it.`,
+    );
+  }
+
+  function setPlanField<K extends keyof HousePlanValues>(
+    field: K,
+    value: HousePlanValues[K],
+  ) {
+    setPlan((prev) => ({ ...prev, [field]: value }));
+    setPlanErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field as keyof HousePlanErrors];
+      return next;
+    });
+    setNotice(null);
+    setPreview(null);
+  }
+
+  function setRoom(room: RoomId, value: string) {
+    setPlan((prev) => ({ ...prev, rooms: { ...prev.rooms, [room]: value } }));
+    setPlanErrors((prev) => {
+      if (!prev[room]) return prev;
+      const next = { ...prev };
+      delete next[room];
+      return next;
+    });
+    setNotice(null);
+    setPreview(null);
+  }
+
+  function stepRoom(room: RoomId, delta: number) {
+    const current = toCount(plan.rooms[room]);
+    const next = Math.max(0, current + delta);
+    setRoom(room, String(next));
+  }
+
+  function toggleFeature(feature: FeatureId) {
+    setPlan((prev) => ({
+      ...prev,
+      features: prev.features.includes(feature)
+        ? prev.features.filter((f) => f !== feature)
+        : [...prev.features, feature],
+    }));
+    setNotice(null);
+    setPreview(null);
+  }
+
+  function handleLoadDemo() {
+    const demo = buildDemoExample();
+    setValues({
+      plotLength: demo.plotLength,
+      plotWidth: demo.plotWidth,
+      builtUpArea: demo.builtUpArea,
+      quality: demo.quality,
+      costPerSqft: demo.costPerSqft,
+      targetBudget: demo.targetBudget,
+    });
+    setPlan(demo.plan);
+    setBuiltUpMode("known");
+    setBuiltUpWasEstimated(false);
+    setErrors({});
+    setPlanErrors({});
+    setPreview(null);
+    setNotice(
+      "Demo example loaded. Every value is editable — change anything before you analyse.",
     );
   }
 
