@@ -10,6 +10,8 @@
  */
 
 import { formatINR, formatNumber, type BudgetStatus, type QualityTier } from "./calculator";
+import { compute26CategoriesEstimate, type StructuredEstimateResult } from "./construction-engine";
+import { type ProjectTimeline } from "./timeline";
 import { type HousePlanSnapshot, getFloorName } from "./house-plan";
 import {
   MATERIALS,
@@ -150,6 +152,8 @@ export interface DetailedResult {
   audit: DetailedAuditStep[];
   assumptions: string[];
   calculatedAt: number;
+  structuredResult?: StructuredEstimateResult;
+  timeline?: ProjectTimeline;
 }
 
 export interface DetailedInput {
@@ -191,7 +195,7 @@ function getRoomNumber(rooms: unknown, id: string): number {
 
 /** Recomputes the entire detailed estimate from the values supplied. */
 export function computeDetailedEstimate(input: DetailedInput): DetailedResult {
-  const { project, locationId, customRates, manualQuantities } = input;
+  const { project, locationId, customRates, manualQuantities = {} } = input;
   const plan = project.planSnapshot;
 
   const floors = Math.max(1, project.floors ?? plan?.floors ?? 1);
@@ -869,6 +873,19 @@ export function computeDetailedEstimate(input: DetailedInput): DetailedResult {
     ),
   ];
 
+  const structuredResult = compute26CategoriesEstimate({
+    builtUpArea: totalBuiltUpArea,
+    builtUpAreaPerFloor,
+    floors,
+    quality: project.quality,
+    locationId,
+    plotArea: project.plotArea,
+    plotLength: project.plotLength,
+    plotWidth: project.plotWidth,
+    planSnapshot: plan,
+    customRates,
+  });
+
   return {
     method: "detailed",
     project: {
@@ -885,10 +902,10 @@ export function computeDetailedEstimate(input: DetailedInput): DetailedResult {
     materialCost,
     featureCost,
     externalWorksCost,
-    contingencyCost,
-    totalCost,
-    costPerSqft: effectiveCostPerSqft,
-    effectiveCostPerSqft,
+    contingencyCost: structuredResult.subtotals.contingency || contingencyCost,
+    totalCost: structuredResult.totalCost,
+    costPerSqft: structuredResult.costPerSqft,
+    effectiveCostPerSqft: structuredResult.effectiveCostPerSqft,
     floors,
     builtUpAreaPerFloor,
     totalBuiltUpArea,
@@ -897,12 +914,27 @@ export function computeDetailedEstimate(input: DetailedInput): DetailedResult {
     featureBreakdown: [...featureBreakdown, ...externalWorksBreakdown],
     summaryCategories,
     stats,
-    budgetDifference,
-    budgetStatus,
-    budgetStatusLabel,
+    budgetDifference:
+      project.targetBudget !== null
+        ? round2(project.targetBudget - structuredResult.totalCost)
+        : null,
+    budgetStatus:
+      project.targetBudget !== null
+        ? project.targetBudget >= structuredResult.totalCost
+          ? "within"
+          : "above"
+        : "none",
+    budgetStatusLabel:
+      project.targetBudget !== null
+        ? project.targetBudget >= structuredResult.totalCost
+          ? "Within budget — within your target"
+          : "Above budget — over your target"
+        : "No target budget entered",
     audit,
     assumptions,
     calculatedAt: Date.now(),
+    structuredResult,
+    timeline: structuredResult.timeline,
   };
 }
 
@@ -1071,7 +1103,7 @@ export function validateDetailedForm(values: {
   ];
 
   for (const rule of numeric) {
-    const trimmed = rule.raw.trim();
+    const trimmed = (rule.raw ?? "").toString().trim();
     if (trimmed === "") {
       if (rule.required) errors[rule.field] = rule.missing;
       continue;

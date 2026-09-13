@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev --host 0.0.0.0 --port 3000",
-    "build": "vite build",
+    "build": "NODE_ENV=production vite build",
     "build:dev": "vite build --mode development",
-    "start": "node .output/server/index.mjs",
-    "preview": "node .output/server/index.mjs",
+    "start": "node start-server.mjs",
+    "preview": "node start-server.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

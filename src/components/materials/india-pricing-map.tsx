@@ -386,11 +386,11 @@ export function IndiaPricingMap({ location, onRefreshPrices, isRefreshing }: Ind
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    2. LIVE LOCAL RATE:
+                    2. Local Market Reference Rate:
                   </span>
                   <span>
-                    Displayed only when a verified wholesale yard or supplier API feed is directly
-                    active in your city.
+                    Regional benchmark rate calibrated from wholesale yard and local market rates
+                    for your city or district.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
@@ -422,17 +422,18 @@ export function IndiaPricingMap({ location, onRefreshPrices, isRefreshing }: Ind
               </div>
 
               <div className="rounded-lg border border-border p-3 text-[11px] bg-background">
-                <strong className="text-foreground">External API Configuration:</strong>
+                <strong className="text-foreground">
+                  Rate Database & Transparency Disclosure:
+                </strong>
                 <br />
-                To connect a live proprietary wholesale API, set{" "}
-                <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono">
-                  VITE_MATERIAL_PRICE_API_URL
-                </code>{" "}
-                and{" "}
-                <code className="bg-muted px-1.5 py-0.5 rounded text-primary font-mono">
-                  VITE_MATERIAL_PRICE_API_KEY
-                </code>{" "}
-                in your environment variables.
+                <span className="text-primary font-medium">
+                  Rate database: Indicative India city-wise construction market references.
+                </span>
+                <br />
+                Rates are estimates for preliminary planning and are not supplier quotations.
+                Indicative city-wise market rates are calibrated across regional construction zones.
+                Prices are approximate and should be verified with local suppliers before
+                construction.
               </div>
             </div>
 

@@ -27,8 +27,9 @@ export function totalInputCount(): number {
 }
 
 /** Parses a raw text field into a number, keeping empty fields truly empty. */
-export function parseNumericField(raw: string): number | null {
-  const trimmed = raw.trim();
+export function parseNumericField(raw: string | number | undefined | null): number | null {
+  if (raw === undefined || raw === null) return null;
+  const trimmed = String(raw).trim();
   if (trimmed === "") return null;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : null;

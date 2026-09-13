@@ -42,6 +42,7 @@ import {
 import { EstimateAnalytics } from "@/components/results/estimate-analytics";
 import { AiRecommendationsCard } from "@/components/results/ai-recommendations";
 import { ReportsModule } from "@/components/results/reports-module";
+import { StructuredBreakdown } from "@/components/results/structured-breakdown";
 
 export const Route = createFileRoute("/results")({
   head: () => ({
@@ -288,6 +289,18 @@ function DetailedResults({ result }: { result: DetailedResult }) {
           floors={result.floors}
           totalBuiltUpArea={result.totalBuiltUpArea}
         />
+
+        {/* SPECIFICATION-AWARE 26-CATEGORY ESTIMATE & APPROXIMATE TIMELINE */}
+        {result.structuredResult && result.timeline && (
+          <StructuredBreakdown
+            structuredResult={result.structuredResult}
+            timeline={result.timeline}
+            floors={result.floors}
+            totalBuiltUpArea={result.totalBuiltUpArea}
+            locationLabel={project.locationLabel}
+            qualityLabel={project.qualityLabel}
+          />
+        )}
 
         {/* ESTIMATE ANALYTICS — 6 CORE VISUALIZATION GRAPHS */}
         <EstimateAnalytics result={result} />
@@ -558,13 +571,14 @@ function DetailedResults({ result }: { result: DetailedResult }) {
 
         <Section
           title="Rate Sources & Transparency"
-          subtitle="Strict priority protocol: User Custom Rate (Priority 1) > Live Local Rate > Nearest Market Reference > Rate Unavailable."
+          subtitle="Strict priority protocol: User Custom Rate (Priority 1) > City Benchmark Rate > Nearest Market Reference > Rate Unavailable."
         >
           <div className="space-y-3.5">
             {result.components.map((c) => {
               const isCustom = c.rateSourceLabel === "My rate";
               const isNearest = c.rateSourceLabel === "Nearest Ref";
-              const isLocal = c.rateSourceLabel === "Local Rate";
+              const isLocal =
+                c.rateSourceLabel === "Local Rate" || c.rateSourceLabel === "City Rate";
 
               return (
                 <div
@@ -580,7 +594,7 @@ function DetailedResults({ result }: { result: DetailedResult }) {
                         </span>
                       ) : isLocal ? (
                         <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                          LIVE LOCAL RATE
+                          CITY BENCHMARK RATE
                         </span>
                       ) : isNearest ? (
                         <span className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
@@ -667,7 +681,10 @@ function DetailedResults({ result }: { result: DetailedResult }) {
           )}
         </Section>
 
-        <Disclaimer text={MATERIALS_DISCLAIMER} />
+        <Disclaimer
+          title="AI-Assisted Preliminary Construction Estimate & Approximate Construction Timeline"
+          text={`${MATERIALS_DISCLAIMER} This preliminary estimate and approximate construction timeline are generated for planning and architectural feasibility. Actual construction costs and schedules depend on structural engineering drawings, soil conditions, local municipal approvals, contractor contracts, and market commodity rates at the time of procurement.`}
+        />
 
         <BackLink />
       </div>
@@ -720,11 +737,11 @@ function AuditTable({ rows }: { rows: { input: string; calculation: string; resu
   );
 }
 
-function Disclaimer({ text }: { text: string }) {
+function Disclaimer({ title, text }: { title?: string; text: string }) {
   return (
     <section className="rounded-xl border border-dashed border-border p-6">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Disclaimer
+        {title || "Disclaimer"}
       </p>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
     </section>

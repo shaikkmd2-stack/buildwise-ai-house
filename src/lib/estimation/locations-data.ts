@@ -394,6 +394,23 @@ export const ALL_INDIA_LOCATIONS: LocationInfo[] = [
     factor: 1.02,
   },
   {
+    id: "mangalore-ka",
+    city: "Mangalore",
+    district: "Dakshina Kannada",
+    state: "Karnataka",
+    pinCode: "575001",
+    country: "India",
+    tier: "tier2",
+    isExactLiveMarket: true,
+    nearestMarketHub: {
+      id: "bengaluru-ka",
+      city: "Bengaluru",
+      state: "Karnataka",
+      distanceKm: 350,
+    },
+    factor: 1.03,
+  },
+  {
     id: "hubballi-ka",
     city: "Hubballi-Dharwad",
     district: "Dharwad",
@@ -479,6 +496,23 @@ export const ALL_INDIA_LOCATIONS: LocationInfo[] = [
       city: "Coimbatore",
       state: "Tamil Nadu",
       distanceKm: 160,
+    },
+    factor: 0.98,
+  },
+  {
+    id: "tiruchirappalli-tn",
+    city: "Tiruchirappalli",
+    district: "Tiruchirappalli",
+    state: "Tamil Nadu",
+    pinCode: "620001",
+    country: "India",
+    tier: "tier2",
+    isExactLiveMarket: true,
+    nearestMarketHub: {
+      id: "tiruchirappalli-tn",
+      city: "Tiruchirappalli",
+      state: "Tamil Nadu",
+      distanceKm: 0,
     },
     factor: 0.98,
   },
@@ -722,6 +756,18 @@ export const ALL_INDIA_LOCATIONS: LocationInfo[] = [
     isExactLiveMarket: false,
     nearestMarketHub: { id: "delhi-dl", city: "New Delhi", state: "Delhi", distanceKm: 210 },
     factor: 0.98,
+  },
+  {
+    id: "meerut-up",
+    city: "Meerut",
+    district: "Meerut",
+    state: "Uttar Pradesh",
+    pinCode: "250001",
+    country: "India",
+    tier: "tier2",
+    isExactLiveMarket: true,
+    nearestMarketHub: { id: "delhi-dl", city: "New Delhi", state: "Delhi", distanceKm: 70 },
+    factor: 1.01,
   },
   {
     id: "prayagraj-up",
@@ -1069,6 +1115,23 @@ export const ALL_INDIA_LOCATIONS: LocationInfo[] = [
     nearestMarketHub: { id: "chandigarh-pb", city: "Chandigarh", state: "Punjab", distanceKm: 560 },
     factor: 1.18,
   },
+  {
+    id: "other_city",
+    city: "Other City / Town",
+    district: "Custom Location",
+    state: "India",
+    country: "India",
+    tier: "custom",
+    isExactLiveMarket: false,
+    nearestMarketHub: {
+      id: "national",
+      city: "Nearest Regional Hub",
+      state: "India",
+      distanceKm: 35,
+    },
+    factor: 1.0,
+    isCustom: true,
+  },
 ];
 
 /** Index by id for fast lookups */
@@ -1079,8 +1142,8 @@ ALL_INDIA_LOCATIONS.forEach((l) => LOCATION_BY_ID.set(l.id, l));
  * Searches across city, town, district, state, and pin codes.
  * If no exact match is found, returns matching prefix items or generates a custom location entry.
  */
-export function searchIndianLocations(query: string): LocationInfo[] {
-  const trimmed = query.trim().toLowerCase();
+export function searchIndianLocations(query: string | undefined | null): LocationInfo[] {
+  const trimmed = (query ?? "").toString().trim().toLowerCase();
   if (!trimmed) {
     // Return standard popular hubs
     return ALL_INDIA_LOCATIONS.slice(0, 10);
@@ -1106,7 +1169,10 @@ export function searchIndianLocations(query: string): LocationInfo[] {
 
   // If user entered a custom town or city that isn't pre-indexed (e.g. "Bapatla", "Duvva", "Chilakaluripet"):
   // Create an on-the-fly custom Indian location
-  const cleanCity = query.trim().replace(/[^\w\s,-]/g, "");
+  const cleanCity = (query ?? "")
+    .toString()
+    .trim()
+    .replace(/[^\w\s,-]/g, "");
   const customLocation: LocationInfo = {
     id: `custom-${cleanCity.toLowerCase().replace(/\s+/g, "-")}`,
     city: cleanCity,
@@ -1127,12 +1193,35 @@ export function searchIndianLocations(query: string): LocationInfo[] {
   return [customLocation];
 }
 
+/** Predefined Other City fallback */
+export const OTHER_CITY_LOCATION: LocationInfo = {
+  id: "other_city",
+  city: "Other City",
+  district: "Regional Market Reference",
+  state: "India",
+  country: "India",
+  tier: "custom",
+  isExactLiveMarket: false,
+  nearestMarketHub: {
+    id: "national",
+    city: "Nearest Major Market Reference",
+    state: "India",
+    distanceKm: 35,
+  },
+  factor: 1.0,
+  isCustom: true,
+};
+
 /**
  * Resolves a location by its ID, with automatic custom handling.
  */
 export function resolveLocation(locationId: string): LocationInfo {
   if (!locationId || locationId === "national") {
     return NATIONAL_LOCATION;
+  }
+
+  if (locationId === "other_city" || locationId === "other" || locationId === "other-city") {
+    return OTHER_CITY_LOCATION;
   }
 
   const found = LOCATION_BY_ID.get(locationId);

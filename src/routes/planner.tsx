@@ -499,19 +499,19 @@ function PlannerPage() {
     if (currentStep === "plot") {
       const len = parseNumber(values.plotLength);
       const wid = parseNumber(values.plotWidth);
-      if (!values.plotLength.trim()) nextErrors.plotLength = "Please enter the plot length.";
+      if (!values.plotLength?.trim()) nextErrors.plotLength = "Please enter the plot length.";
       else if (len === null || len <= 0)
         nextErrors.plotLength = "Plot length must be greater than 0.";
-      if (!values.plotWidth.trim()) nextErrors.plotWidth = "Please enter the plot width.";
+      if (!values.plotWidth?.trim()) nextErrors.plotWidth = "Please enter the plot width.";
       else if (wid === null || wid <= 0)
         nextErrors.plotWidth = "Plot width must be greater than 0.";
     } else if (currentStep === "building") {
       const bua = parseNumber(values.builtUpArea);
-      if (!values.builtUpArea.trim())
+      if (!values.builtUpArea?.trim())
         nextErrors.builtUpArea = "Please enter your built-up area or use the Estimate tool.";
       else if (bua === null || bua <= 0)
         nextErrors.builtUpArea = "Built-up area must be greater than 0.";
-      if (!plan.floors.trim())
+      if (!plan.floors?.toString()?.trim())
         nextPlanErrors.floors = "Please select or enter the number of floors.";
     } else if (currentStep === "rooms") {
       const pErrors = validateHousePlan(plan);
@@ -709,8 +709,9 @@ function PlannerPage() {
 
   const simulation = useMemo(() => {
     if (!preview || simMaterial === "") return null;
-    const rate = Number(simRate.trim());
-    if (simRate.trim() === "" || !Number.isFinite(rate) || rate <= 0) return null;
+    const trimmedSim = (simRate ?? "").trim();
+    const rate = Number(trimmedSim);
+    if (trimmedSim === "" || !Number.isFinite(rate) || rate <= 0) return null;
     return simulatePriceImpact(preview, simMaterial, rate);
   }, [preview, simMaterial, simRate]);
 
@@ -2205,7 +2206,7 @@ function PlannerPage() {
                                       }))
                                     }
                                     onBlur={() => {
-                                      const raw = draft.trim();
+                                      const raw = (draft ?? "").trim();
                                       if (raw === "") {
                                         clearManualQuantity(material.id);
                                         return;

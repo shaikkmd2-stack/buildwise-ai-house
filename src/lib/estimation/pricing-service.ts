@@ -12,13 +12,16 @@
  */
 
 import { LocationInfo, resolveLocation } from "./locations-data";
+import { getCityConstructionProfile, getCitySpecificMaterialRates } from "./india-rates-database";
 
 export type RateType =
   | "USER CUSTOM RATE"
+  | "Local Market Reference Rate"
   | "LIVE LOCAL RATE"
   | "CURRENT MARKET RATE"
   | "LOCAL MARKET REFERENCE"
   | "NEAREST MARKET REFERENCE"
+  | "INDICATIVE CITY-WISE MARKET RATE"
   | "UNAVAILABLE";
 
 export type MaterialCategoryKey =
@@ -736,25 +739,21 @@ export function refreshPriceUpdateTimestamp(): string {
 }
 
 /**
- * Checks whether an external material price API URL is configured in Vite environment.
+ * Checks whether an external material price API URL is configured.
+ * BUILDWISE AI uses an internal configurable construction-rate database for India (Zero external API required).
  */
 export function isExternalPriceApiConfigured(): boolean {
-  try {
-    const url = import.meta.env.VITE_MATERIAL_PRICE_API_URL;
-    return Boolean(url && typeof url === "string" && url.trim().length > 0);
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 /**
- * Resolves transparent, honest material pricing for a specific Indian location.
+ * Resolves transparent, honest material pricing for a specific Indian location
+ * powered by BUILDWISE AI's internal India Construction Rate Database.
  *
- * Implements strict honesty:
- * - If location is an exact live market hub: rateType = "LIVE LOCAL RATE" or "LOCAL MARKET REFERENCE"
- * - If location is a town/mandal without direct yard feed: clearly displays "Local live rate unavailable",
- *   and specifies "Nearest available market reference" with the reference city and date!
- * - If the user entered a custom rate: Priority 1 "USER CUSTOM RATE"
+ * Implements strict transparency:
+ * - Priority 1: User Custom Rate ("USER CUSTOM RATE")
+ * - Priority 2: City-Specific Internal Rate Database ("INDICATIVE CITY-WISE MARKET RATE")
+ * - Priority 3: Nearest Available Market Reference if town/mandal
  */
 export function resolveMaterialPrice(
   materialItem: MaterialItemDefinition,
@@ -796,15 +795,55 @@ export function resolveMaterialPrice(
     };
   }
 
-  // Calculate market rate according to location factor
-  const factor = location.factor || 1.0;
-  const calculatedBase = Math.round(materialItem.baseNationalRate * factor * 10) / 10;
+  // Look up city profile in the internal Indian construction rate database
+  const cityProfile = getCityConstructionProfile(location.id || location.city);
+  const cityRates = cityProfile ? cityProfile.rates : null;
+
+  // Derive city-specific baseline price if present in database
+  let dbPrice: number | null = null;
+  if (cityRates) {
+    if (materialItem.category === "cement") {
+      dbPrice = materialItem.id.includes("opc")
+        ? cityRates.materials.cementOpc53
+        : cityRates.materials.cementPpc;
+    } else if (materialItem.category === "steel") {
+      dbPrice = materialItem.id.includes("550")
+        ? cityRates.materials.steelFe550
+        : cityRates.materials.steelFe500;
+    } else if (materialItem.category === "sand") {
+      dbPrice = materialItem.id.includes("river")
+        ? cityRates.materials.riverSand
+        : cityRates.materials.sandMsand;
+    } else if (materialItem.category === "aggregates") {
+      dbPrice = cityRates.materials.aggregates20mm;
+    } else if (materialItem.category === "bricks_blocks") {
+      dbPrice = materialItem.id.includes("aac")
+        ? cityRates.materials.aacBlocks
+        : cityRates.materials.redBricks;
+    } else if (materialItem.category === "flooring") {
+      dbPrice = materialItem.id.includes("marble")
+        ? cityRates.finishes.marblePerSqft
+        : cityRates.finishes.vitrifiedTilesPerSqft;
+    } else if (materialItem.category === "paint") {
+      dbPrice = cityRates.finishes.paintingPerSqft;
+    } else if (materialItem.category === "waterproofing") {
+      dbPrice = cityRates.specialty.waterproofingPerSqft;
+    }
+  }
+
+  // Calculate market rate according to internal database or location factor
+  const factor = location.factor || (cityProfile ? cityProfile.factor : 1.0);
+  const calculatedBase =
+    dbPrice !== null && dbPrice > 0
+      ? dbPrice
+      : Math.round(materialItem.baseNationalRate * factor * 10) / 10;
+
   const minRate = Math.round(calculatedBase * materialItem.priceRange.minRatio);
   const maxRate = Math.round(calculatedBase * materialItem.priceRange.maxRatio);
   const avgRate = Math.round(((minRate + maxRate) / 2) * 10) / 10;
 
   // Exact Local vs Reference Market Resolution
-  if (location.isExactLiveMarket) {
+  if (location.isExactLiveMarket || (cityProfile && !cityProfile.isFallback)) {
     return {
       materialId: materialItem.id,
       category: materialItem.category,
@@ -820,13 +859,11 @@ export function resolveMaterialPrice(
       city: location.city,
       district: location.district,
       state: location.state,
-      source: isExternalPriceApiConfigured()
-        ? `External Wholesale Feed (${location.city})`
-        : `BUILDWISE Wholesale Yard Benchmark (${location.city})`,
+      source: `Rate database: Indicative India city-wise construction market references (${location.city})`,
       updatedAt: lastPriceUpdateTime,
-      rateType: isExternalPriceApiConfigured() ? "LIVE LOCAL RATE" : "CURRENT MARKET RATE",
+      rateType: "INDICATIVE CITY-WISE MARKET RATE",
       isCustomRate: false,
-      notes: `Verified local market wholesale price for ${location.city}, ${location.state}.`,
+      notes: `Indicative city-wise market rates for ${location.city}, ${location.state}. Rates are estimates for preliminary planning and are not supplier quotations. Prices are approximate and should be verified with local suppliers before construction.`,
     };
   }
 
@@ -853,7 +890,7 @@ export function resolveMaterialPrice(
     city: location.city,
     district: location.district,
     state: location.state,
-    source: `Market reference from ${refHub.city}, ${refHub.state}`,
+    source: `Rate database: Market reference from nearest hub ${refHub.city}, ${refHub.state}`,
     updatedAt: lastPriceUpdateTime,
     rateType: "NEAREST MARKET REFERENCE",
     referenceMarket: {
@@ -863,7 +900,7 @@ export function resolveMaterialPrice(
       updatedAt: lastPriceUpdateTime,
     },
     isCustomRate: false,
-    notes: `Local live yard rate unavailable for ${location.city}. Displaying nearest market reference from ${refHub.city}, ${refHub.state}${refHub.distanceKm ? ` (~${refHub.distanceKm} km)` : ""}. Verify with local dealer or enter your custom quote.`,
+    notes: `Indicative market reference from nearest hub ${refHub.city}, ${refHub.state}${refHub.distanceKm ? ` (~${refHub.distanceKm} km)` : ""}. Rates are estimates for preliminary planning and are not supplier quotations. Prices are approximate and should be verified with local suppliers before construction.`,
   };
 }
 

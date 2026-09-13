@@ -144,6 +144,12 @@ export interface MaterialPreferences {
   paintFinishing?: string;
   electrical?: string;
   plumbing?: string;
+  cementType?: string;
+  steelGrade?: string;
+  sandType?: string;
+  brickType?: string;
+  kitchenType?: string;
+  falseCeilingType?: string;
 }
 
 export type YesNo = "yes" | "no" | "";
@@ -395,9 +401,9 @@ export function validateHousePlan(values: HousePlanValues): HousePlanErrors {
   return errors;
 }
 
-export function toCount(raw: string | undefined | null): number {
+export function toCount(raw: string | number | undefined | null): number {
   if (raw === undefined || raw === null) return 0;
-  const value = Number(raw.trim());
+  const value = Number(String(raw).trim());
   return Number.isFinite(value) && value >= 0 ? Math.round(value) : 0;
 }
 

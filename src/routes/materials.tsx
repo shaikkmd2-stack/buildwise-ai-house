@@ -84,7 +84,7 @@ function MaterialsPage() {
 
   // Filter materials based on search and category
   const filteredMaterials = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = (searchQuery ?? "").trim().toLowerCase();
     return DETAILED_MATERIALS_CATALOG.filter((item) => {
       const matchesCategory = selectedCategory === "all" || item.category === selectedCategory;
       const matchesQuery =

@@ -328,7 +328,7 @@ export function EstimateAnalytics({ result }: { result: DetailedResult }) {
   /* GRAPH 5: BUDGET VS ESTIMATE                                        */
   /* ------------------------------------------------------------------ */
   const effectiveBudget = useMemo(() => {
-    if (interactiveBudget.trim() !== "") {
+    if ((interactiveBudget ?? "").trim() !== "") {
       const parsed = parseFloat(interactiveBudget.replace(/,/g, ""));
       if (Number.isFinite(parsed) && parsed > 0) return parsed;
     }

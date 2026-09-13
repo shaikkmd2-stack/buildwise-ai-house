@@ -19,6 +19,10 @@ export interface QuantityInputs {
   quality: QualityTier | "";
   /** Plot area, used only to infer a plausible floor count when available. */
   plotArea: number | null;
+  floors?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  rooms?: number;
 }
 
 export interface QuantityRow {
@@ -62,11 +66,11 @@ function n(value: number, digits = 0): string {
 export function buildProfile(inputs: QuantityInputs): QuantityProfile {
   const area = Math.max(inputs.builtUpArea, 0);
   const footprint = inputs.plotArea && inputs.plotArea > 0 ? inputs.plotArea * 0.6 : null;
-  const floors = footprint ? clamp(Math.round(area / footprint), 1, 4) : 1;
-  const bedrooms = clamp(Math.round(area / 450), 1, 6);
-  const bathrooms = clamp(Math.round(bedrooms * 0.9), 1, 6);
+  const floors = inputs.floors ?? (footprint ? clamp(Math.round(area / footprint), 1, 4) : 1);
+  const bedrooms = inputs.bedrooms ?? clamp(Math.round(area / 450), 1, 6);
+  const bathrooms = inputs.bathrooms ?? clamp(Math.round(bedrooms * 0.9), 1, 6);
   // bedrooms + bathrooms + kitchen + living + dining + utility
-  const rooms = bedrooms + bathrooms + 4;
+  const rooms = inputs.rooms ?? bedrooms + bathrooms + 4;
   const quality = (inputs.quality || "standard") as QualityTier;
   return {
     floors,
@@ -74,7 +78,7 @@ export function buildProfile(inputs: QuantityInputs): QuantityProfile {
     bathrooms,
     rooms,
     qualityLabel: quality.charAt(0).toUpperCase() + quality.slice(1),
-    derived: true,
+    derived: !(inputs.floors && inputs.bedrooms),
   };
 }
 
@@ -82,18 +86,21 @@ const CEMENT_BAGS_PER_SQFT: Record<QualityTier, number> = {
   basic: 0.2,
   standard: 0.225,
   premium: 0.25,
+  luxury: 0.28,
 };
 
 const STEEL_KG_PER_SQFT: Record<QualityTier, number> = {
   basic: 3.5,
   standard: 4,
   premium: 4.5,
+  luxury: 5.2,
 };
 
 const LABOUR_DAYS_PER_SQFT: Record<QualityTier, number> = {
   basic: 0.85,
   standard: 0.95,
   premium: 1.15,
+  luxury: 1.4,
 };
 
 const PAINT_COATS = 2;

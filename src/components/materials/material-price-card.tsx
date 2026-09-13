@@ -61,9 +61,16 @@ export function MaterialPriceCard({
         icon: <CheckCircle2 className="h-3 w-3" />,
       };
     }
-    if (priceData.rateType === "LIVE LOCAL RATE" || priceData.rateType === "CURRENT MARKET RATE") {
+    if (
+      priceData.rateType === "Local Market Reference Rate" ||
+      priceData.rateType === "LIVE LOCAL RATE" ||
+      priceData.rateType === "CURRENT MARKET RATE"
+    ) {
       return {
-        label: priceData.rateType,
+        label:
+          priceData.rateType === "LIVE LOCAL RATE"
+            ? "Local Market Reference Rate"
+            : priceData.rateType,
         color:
           "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
         icon: <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />,

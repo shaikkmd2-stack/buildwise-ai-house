@@ -226,10 +226,11 @@ export interface ReferenceRate {
   referenceMarketState?: string;
 }
 
-export const REFERENCE_SOURCE_LABEL = "BUILDWISE verified construction index";
+export const REFERENCE_SOURCE_LABEL =
+  "Rate database: Indicative India city-wise construction market references";
 export const REFERENCE_AS_OF = "2026-09-12";
 export const REFERENCE_CAVEAT =
-  "Reference rate — verify with local dealers or supply yard before procurement.";
+  "Indicative city-wise market rates — estimates for preliminary planning. Prices are approximate and should be verified with local suppliers before construction.";
 
 /** National base figures, in INR, per the material's own unit. */
 export const BASE_REFERENCE: Record<MaterialId, number | null> = {
@@ -350,10 +351,10 @@ export const RATE_UNAVAILABLE_MESSAGE = "Rate unavailable — please enter a cus
 export function resolveRate(
   materialId: MaterialId,
   locationId: string,
-  custom: CustomRates,
+  custom: CustomRates = {},
 ): ResolvedRate {
   const material = MATERIAL_BY_ID[materialId];
-  const customRate = custom[materialId];
+  const customRate = custom?.[materialId];
   const loc = resolveLocation(locationId);
 
   // Priority 1: User Custom Rate
@@ -386,8 +387,8 @@ export function resolveRate(
       source: isExact ? "reference" : "nearest_reference",
       sourceLabel: isExact ? "Local Rate" : "Nearest Ref",
       sourceDetail: isExact
-        ? `Current market benchmark for ${loc.city}, ${loc.state}.`
-        : `Local live rate unavailable for ${loc.city}. Nearest market reference: ${refHub.city}, ${refHub.state} (${reference.asOf}).`,
+        ? `Indicative city-wise market rates for ${loc.city}, ${loc.state}. Rates are estimates for preliminary planning and are not supplier quotations. Prices are approximate and should be verified with local suppliers before construction.`
+        : `Local live rate unavailable for ${loc.city}. Nearest market reference: ${refHub.city}, ${refHub.state} (${reference.asOf}). Rates are estimates for preliminary planning and should be verified locally.`,
       asOf: reference.asOf,
       message: null,
       isExactLocal: isExact,
@@ -414,4 +415,4 @@ export function resolveAllRates(locationId: string, custom: CustomRates): Resolv
 }
 
 export const MATERIALS_DISCLAIMER =
-  "Material rates and quantities shown here are indicative planning references only. They are not live market prices, not a supplier quotation, and not a bill of quantities. Actual prices vary by location, brand, grade, order size, transport, taxes and market movement, and actual quantities vary with your structural design. Verify every rate with local suppliers and have all quantities confirmed by a qualified engineer or quantity surveyor before making any purchase or construction commitment.";
+  "Rate database: Indicative India city-wise construction market references. Rates are estimates for preliminary planning and are not supplier quotations. Indicative city-wise market rates are compiled from regional wholesale construction benchmarks. Prices are approximate and should be verified with local suppliers before construction. BUILDWISE AI does not claim that prices are live unless a live pricing API is connected. Actual costs vary by brand, grade, site logistics, transport, taxes, and structural engineering design.";

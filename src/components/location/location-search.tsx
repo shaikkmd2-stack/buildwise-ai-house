@@ -11,20 +11,21 @@ interface LocationSearchProps {
 }
 
 const QUICK_CHIPS: { label: string; query: string }[] = [
-  { label: "Guntur", query: "Guntur" },
-  { label: "Tenali", query: "Tenali" },
-  { label: "Mangalagiri", query: "Mangalagiri" },
-  { label: "Vijayawada", query: "Vijayawada" },
-  { label: "Ongole", query: "Ongole" },
-  { label: "Visakhapatnam", query: "Visakhapatnam" },
-  { label: "Tirupati", query: "Tirupati" },
   { label: "Hyderabad", query: "Hyderabad" },
-  { label: "Warangal", query: "Warangal" },
-  { label: "Karimnagar", query: "Karimnagar" },
-  { label: "Bengaluru", query: "Bengaluru" },
-  { label: "Chennai", query: "Chennai" },
   { label: "Mumbai", query: "Mumbai" },
-  { label: "New Delhi", query: "New Delhi" },
+  { label: "Bengaluru", query: "Bengaluru" },
+  { label: "Delhi", query: "Delhi" },
+  { label: "Chennai", query: "Chennai" },
+  { label: "Pune", query: "Pune" },
+  { label: "Kolkata", query: "Kolkata" },
+  { label: "Ahmedabad", query: "Ahmedabad" },
+  { label: "Jaipur", query: "Jaipur" },
+  { label: "Surat", query: "Surat" },
+  { label: "Lucknow", query: "Lucknow" },
+  { label: "Vijayawada", query: "Vijayawada" },
+  { label: "Visakhapatnam", query: "Visakhapatnam" },
+  { label: "Guntur", query: "Guntur" },
+  { label: "Other City", query: "Other City" },
 ];
 
 export function LocationSearch({
@@ -98,23 +99,20 @@ export function LocationSearch({
             </div>
 
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-              {value.isExactLiveMarket ? (
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Local Market Hub
+              {value.id === "other_city" || value.isCustom ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  Indicative rates · Nearest available market reference used
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
-                  Local rate unverified · Reference market:{" "}
-                  <strong className="text-foreground">
-                    {value.nearestMarketHub.city}, {value.nearestMarketHub.state}
-                  </strong>
-                  {value.nearestMarketHub.distanceKm
-                    ? ` (~${value.nearestMarketHub.distanceKm} km)`
-                    : ""}
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Indicative city-wise market rates ({value.city})
                 </span>
               )}
+              <span className="text-[11px] text-muted-foreground">
+                (Internal India Rate Database)
+              </span>
             </div>
           </div>
         </div>
