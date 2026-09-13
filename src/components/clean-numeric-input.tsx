@@ -3,7 +3,7 @@ import { Minus, Plus } from "lucide-react";
 
 export interface CleanNumericInputProps {
   id?: string;
-  value: string | number;
+  value: string | number | undefined;
   onChange: (val: string) => void;
   min?: number;
   max?: number;
@@ -13,6 +13,10 @@ export interface CleanNumericInputProps {
   disabled?: boolean;
   autoSelectOnFocus?: boolean;
   allowEmpty?: boolean;
+  /** Optional unit suffix shown inside the field (e.g. "sq.ft") */
+  unit?: string;
+  /** Optional validation message shown under the field */
+  error?: string | undefined;
 }
 
 /**
