@@ -6,7 +6,7 @@
  * passed in, at the moment it is called.
  */
 
-export type QualityTier = "basic" | "standard" | "premium"
+export type QualityTier = "basic" | "standard" | "premium";
 
 export interface QualityOption {
   id: QualityTier;
