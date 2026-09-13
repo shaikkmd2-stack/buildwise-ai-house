@@ -60,7 +60,7 @@ export function CleanNumericInput({
     }
   };
 
-  return (
+  const field = (
     <input
       id={id}
       type="number"
@@ -73,8 +73,24 @@ export function CleanNumericInput({
       disabled={disabled}
       onChange={handleChange}
       onFocus={handleFocus}
-      className={className}
+      className={unit ? `${baseClass} pr-14` : baseClass}
     />
+  );
+
+  if (!unit && !error) return field;
+
+  return (
+    <div>
+      <div className="relative">
+        {field}
+        {unit ? (
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] font-semibold text-muted-foreground">
+            {unit}
+          </span>
+        ) : null}
+      </div>
+      {error ? <p className="mt-1 text-[11px] font-medium text-destructive">{error}</p> : null}
+    </div>
   );
 }
 
