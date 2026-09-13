@@ -18,7 +18,7 @@ import { RoomId, ROOM_DEFINITIONS, autoDistributeRooms } from "@/lib/estimation/
 interface FloorRoomMatrixProps {
   floors: number;
   rooms: Record<RoomId, string>;
-  distribution: Record<RoomId, number[]> | undefined;
+  distribution: Partial<Record<RoomId, number[]>> | undefined;
   onChangeDistribution: (dist: Record<RoomId, number[]>) => void;
   onUpdateTotalRoom: (room: RoomId, total: string) => void;
 }
@@ -34,6 +34,7 @@ const ROOM_ICONS: Record<RoomId, typeof BedDouble> = {
   storeRooms: Boxes,
   balconies: Maximize2,
   utilityRooms: Hammer,
+  guestRooms: BedDouble,
 };
 
 export function FloorRoomMatrix({

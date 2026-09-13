@@ -114,8 +114,9 @@ export const RESULTS_DISCLAIMER =
 /* Parsing and formatting                                              */
 /* ------------------------------------------------------------------ */
 
-export function parseNumber(raw: string): number | null {
-  const trimmed = raw.trim();
+export function parseNumber(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined) return null;
+  const trimmed = String(raw).trim();
   if (trimmed === "") return null;
   const value = Number(trimmed);
   return Number.isFinite(value) ? value : null;

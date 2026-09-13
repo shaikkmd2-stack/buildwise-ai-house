@@ -605,7 +605,7 @@ export function computeDetailedEstimate(input: DetailedInput): DetailedResult {
 
   // Foundation & Shared civil work represents ~16% of civil material cost
   const civilMaterials = includedComponents.filter(
-    (c) => c.category === "structural" || c.category === "masonry",
+    (c) => c.category === "Structural" || c.category === "Masonry",
   );
   const civilTotal = civilMaterials.reduce((sum, c) => sum + (c.cost ?? 0), 0);
   const finishingTotal = materialCost - civilTotal;
