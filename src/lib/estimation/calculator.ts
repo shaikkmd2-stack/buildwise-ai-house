@@ -395,4 +395,4 @@ export function calculateEstimate(
   return { errors: {}, result };
 }
 export function round2(value:number): number {
-  return math.round((value + Number. EPSILON) * 100)/100;}
+  return Math.round((value + Number.EPSILON) * 100)/100;}
