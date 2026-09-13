@@ -3,7 +3,7 @@ import { Minus, Plus } from "lucide-react";
 
 export interface CleanNumericInputProps {
   id?: string;
-  value: string | number;
+  value: string | number | undefined;
   onChange: (val: string) => void;
   min?: number;
   max?: number;
@@ -13,6 +13,10 @@ export interface CleanNumericInputProps {
   disabled?: boolean;
   autoSelectOnFocus?: boolean;
   allowEmpty?: boolean;
+  /** Optional unit suffix shown inside the field (e.g. "sq.ft") */
+  unit?: string;
+  /** Optional validation message shown under the field */
+  error?: string | undefined;
 }
 
 /**
@@ -32,7 +36,12 @@ export function CleanNumericInput({
   className = "",
   disabled = false,
   autoSelectOnFocus = true,
+  unit,
+  error,
 }: CleanNumericInputProps) {
+  const baseClass =
+    className ||
+    "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-semibold tabular-nums outline-none focus:border-ring focus:ring-1 focus:ring-ring";
   const strVal = value === undefined || value === null ? "" : String(value);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,7 +60,7 @@ export function CleanNumericInput({
     }
   };
 
-  return (
+  const field = (
     <input
       id={id}
       type="number"
@@ -64,8 +73,24 @@ export function CleanNumericInput({
       disabled={disabled}
       onChange={handleChange}
       onFocus={handleFocus}
-      className={className}
+      className={unit ? `${baseClass} pr-14` : baseClass}
     />
+  );
+
+  if (!unit && !error) return field;
+
+  return (
+    <div>
+      <div className="relative">
+        {field}
+        {unit ? (
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] font-semibold text-muted-foreground">
+            {unit}
+          </span>
+        ) : null}
+      </div>
+      {error ? <p className="mt-1 text-[11px] font-medium text-destructive">{error}</p> : null}
+    </div>
   );
 }
 

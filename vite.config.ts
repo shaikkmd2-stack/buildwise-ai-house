@@ -13,7 +13,10 @@ export default defineConfig({
     server: { entry: "server" },
   },
   nitro: {
-    preset: process.env.NITRO_PRESET || "cloudflare-module",
+    // Vercel sets VERCEL=1 during its builds, so the same command produces a
+    // Vercel Build Output API bundle there and a Cloudflare bundle elsewhere.
+    preset:
+      process.env["NITRO_PRESET"] || (process.env["VERCEL"] ? "vercel" : "cloudflare-module"),
   },
   vite: {
     server: {

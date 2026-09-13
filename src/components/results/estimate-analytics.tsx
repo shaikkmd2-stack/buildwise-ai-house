@@ -195,6 +195,10 @@ export function EstimateAnalytics({ result }: { result: DetailedResult }) {
           civilCost: Math.round(totalCost * 0.55),
           finishingCost: Math.round(totalCost * 0.35),
           featuresCost: Math.round(totalCost * 0.1),
+          costPerSqft: (() => {
+            const area = builtUpAreaPerFloor || totalBuiltUpArea;
+            return area > 0 ? Math.round(totalCost / area) : 0;
+          })(),
         },
       ];
     }
