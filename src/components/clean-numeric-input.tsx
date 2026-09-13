@@ -36,7 +36,12 @@ export function CleanNumericInput({
   className = "",
   disabled = false,
   autoSelectOnFocus = true,
+  unit,
+  error,
 }: CleanNumericInputProps) {
+  const baseClass =
+    className ||
+    "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-semibold tabular-nums outline-none focus:border-ring focus:ring-1 focus:ring-ring";
   const strVal = value === undefined || value === null ? "" : String(value);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
