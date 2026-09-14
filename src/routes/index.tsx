@@ -1,10 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Layers, Ruler, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { ESTIMATE_DISCLAIMER } from "@/lib/estimation/foundation";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+   beforeLoad: () => {
+     throw redirect({ to: "/login" });
+  },
+    head: () => ({
     meta: [
       { title: "BUILDWISE AI | Foundation-Stage Construction Planner" },
       {
