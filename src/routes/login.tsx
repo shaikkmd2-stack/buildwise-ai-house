@@ -27,7 +27,7 @@ function LoginPage() {
 
       await signInWithEmailAndPassword(auth, email, password);
 
-      navigate({ to: "/" });
+      navigate({ to: "/planner" });
     } catch (err: any) {
       if (err?.code === "auth/invalid-credential") {
         setError("Invalid email or password.");
